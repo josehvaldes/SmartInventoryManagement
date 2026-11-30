@@ -1,10 +1,7 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using SmartInventory.Application.Common.Interfaces;
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text;
 
 namespace SmartInventory.Application.Common.Behaviors
 {

@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Inventory\SmartInventory.Domain\SmartInventory.Domain.csproj" />
     <ProjectReference Include="..\..\Inventory\SmartInventory.Identity.Abstractions\SmartInventory.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />

@@ -1,17 +1,26 @@
 import './App.css'
 
-import { Routes, Route } from 'react-router';
-import { MsalAuthGate } from './features/login/components/MsalAuthGate';
-
+import { Routes, Route, Outlet} from 'react-router';
+import { RequestLayout, DashboardLayout} from '@/components/layouts';
+import { MsalAuthGate } from '@/features/login/components/MsalAuthGate';
+import { Homepage } from '@/features/dashboard/Homepage';
+import { WelcomePage } from '@/features/default/WelcomePage';
 function App() {
-
+  
   return (
-    <MsalAuthGate>
-      <Routes>
-        <Route path="/" element={<><div>Home Page</div></>} />
-        <Route path="/about" element={<><div>About Page</div></>} />
-      </Routes>
-    </MsalAuthGate>
+    <Routes>
+      <Route path="/" element={<WelcomePage />} />
+      <Route element={<RequestLayout />}>
+        <Route path="/request-tenant" element={<><div>Request Tenant Page</div></>} />
+        <Route path="/request-submitted" element={<><div>Request Submitted Page</div></>} />
+      </Route>
+      
+      <Route element={<MsalAuthGate><Outlet /></MsalAuthGate>}>
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<Homepage />} />
+        </Route>
+      </Route>
+    </Routes>    
   )
 }
 

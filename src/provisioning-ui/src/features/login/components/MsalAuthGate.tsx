@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useMsalAuth } from "@/features/login/hooks/useMsalAuth";
 import { Button } from "@/components/ui/button";
 import { AuthContextProvider } from "../hooks/useAuthContext";
+import type { User } from "@/types/user";
 
 interface MsalAuthGateProps {
     children: ReactNode;
@@ -26,10 +27,10 @@ export const MsalAuthGate = ({ children }: MsalAuthGateProps) => {
     }, [isAuthenticated, isLoading]);
 
     if (isAuthenticated) {
-        const user = account === null ? null
+        const user:User | null = account === null ? null
             : { id: account.homeAccountId, username: account.username };
         
-            console.log(`Authenticated as ${user?.username}`);
+        console.log(`Authenticated as ${user?.username}`);
 
         return <AuthContextProvider value={{ user, logout }}>
             {children}

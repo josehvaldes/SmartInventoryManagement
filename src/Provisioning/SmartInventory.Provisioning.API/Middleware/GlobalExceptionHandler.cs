@@ -21,6 +21,26 @@ namespace SmartInventory.Provisioning.API.Middleware
 
             var detail = exception.Message;
 
+
+            if (statusCode >= 500)
+            {
+                logger.LogError(
+                exception,
+                "Exception: {Type} | Status: {StatusCode} | Message: {Message}",
+                exception.GetType().Name,
+                statusCode,
+                exception.Message);
+            }
+            else
+            {
+                logger.LogWarning(
+                exception,
+                "Exception: {Type} | Status: {StatusCode} | Message: {Message}",
+                exception.GetType().Name,
+                statusCode,
+                exception.Message);
+            }
+
             ProblemDetails problemDetails = exception switch
             {
                 ValidationException validationException => new ValidationProblemDetails(validationException.Errors)

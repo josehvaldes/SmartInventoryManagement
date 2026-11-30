@@ -118,3 +118,32 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 - ADR 0002: Tenancy model.
 - ADR 0004: Tenant resolution.
 - ADR 0005: Tenant isolation.
+
+
+## Implementation Notes
+Tenant Request State machine
+
+```text 
+stateDiagram-v2
+  [*] --> requested
+  requested --> invited: operator accepts
+  requested --> rejected: operator rejects
+  invited --> timeout: invitation expires
+  invited --> provisioning: user accepts invitation
+  provisioning --> completed: Forms filled-out, Onboarding completed
+  expired --> [*]
+  rejected --> [*]
+  completed --> [*]
+  
+```
+
+Tenant Request Provisioning state machine
+```text
+stateDiagram-v2
+  [*] --> pending: tenant request is created
+  pending --> failed: operation failed
+  pending --> running: user filled-out the forms partially
+  running --> completed: user completed the forms
+  completed --> [*]
+  failed --> [*]
+```

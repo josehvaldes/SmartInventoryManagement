@@ -4,7 +4,7 @@ using System.Text;
 
 namespace SmartInventory.Provisioning.Contracts.Responses
 {
-    internal class TenantsResponse
+    public class GetTenants
     {
     }
 }

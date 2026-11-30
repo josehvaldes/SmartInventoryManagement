@@ -16,6 +16,10 @@ namespace SmartInventory.Identity.Infrastructure.Data.Context
         public DbSet<Tenant> Tenants => Set<Tenant>();
         public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
 
+        public DbSet<TenantRequest> TenantRequests => Set<TenantRequest>();
+
+        public DbSet<ProvisioningOperation> ProvisioningOperations => Set<ProvisioningOperation>();
+
         public AuthDbContext(DbContextOptions<AuthDbContext> options) : base(options) 
         {
             

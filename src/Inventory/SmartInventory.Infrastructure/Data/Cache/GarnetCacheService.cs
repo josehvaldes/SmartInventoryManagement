@@ -2,9 +2,6 @@
 using Microsoft.Extensions.Logging;
 using SmartInventory.Application.Common.Cache;
 using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Text.Json;
 
 namespace SmartInventory.Infrastructure.Data.Cache

@@ -1,8 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NSubstitute;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SmartInventory.UnitTests.Common
 {

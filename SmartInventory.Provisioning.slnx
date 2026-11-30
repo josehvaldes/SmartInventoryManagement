@@ -12,5 +12,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/SmartInventory.Provisioning.IntegrationTests/SmartInventory.Provisioning.IntegrationTests.csproj" Id="fe6b6bd0-4045-4009-b652-fbff87080e8d" />
     <Project Path="tests/SmartInventory.Provisioning.UnitTests/SmartInventory.Provisioning.UnitTests.csproj" Id="e3f1d083-f5ba-4982-b312-128291e33a4f" />
+    <Project Path="tests/SmartInventory.UnitTests.Common/SmartInventory.UnitTests.Common.csproj" />
   </Folder>
 </Solution>

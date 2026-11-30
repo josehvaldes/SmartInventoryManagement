@@ -64,6 +64,7 @@
     <ProjectReference Include="..\..\src\Inventory\SmartInventory.Infrastructure\SmartInventory.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Inventory\SmartInventory.API\SmartInventory.API.csproj" />
     <ProjectReference Include="..\..\seeds\SmartInventory.Seeds\SmartInventory.Seeds.csproj" />
+    <ProjectReference Include="..\SmartInventory.UnitTests.Common\SmartInventory.UnitTests.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>

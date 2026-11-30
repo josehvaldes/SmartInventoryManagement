@@ -6,6 +6,7 @@ using SmartInventory.Provisioning.API.Logging;
 using SmartInventory.Provisioning.API.Middleware;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.Observability;
+using SmartInventory.Provisioning.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +34,7 @@ builder.Services.ConfigureHttpPipeline();
 
 builder.Services.AddOpenApi();
 builder.Services.AddApiDepedencies(builder.Configuration);
+builder.Services.AddApplicationDependencies(builder.Configuration);
 
 var app = builder.Build();
 // Configure the HTTP request pipeline.

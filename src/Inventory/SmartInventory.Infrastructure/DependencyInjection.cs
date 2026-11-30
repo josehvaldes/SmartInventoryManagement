@@ -7,7 +7,6 @@ using SmartInventory.Application.Common.Interfaces;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Infrastructure.Auth;
 using SmartInventory.Infrastructure.Data.Cache;
-using SmartInventory.Infrastructure.Data.Context;
 using SmartInventory.Infrastructure.Extensions;
 using SmartInventory.Infrastructure.Settings;
 using StackExchange.Redis;

@@ -1,10 +1,12 @@
 ﻿using Asp.Versioning;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using SmartInventory.Provisioning.API.Settings;
+using SmartInventory.Provisioning.API.Validators;
 using SmartInventory.Provisioning.Observability;
 using System.Threading.RateLimiting;
 
@@ -25,6 +27,10 @@ namespace SmartInventory.Provisioning.API
             services.AddRateLimiterConfig(configuration);
 
             services.AddHealthChecks();
+
+            services.AddValidatorsFromAssembly(typeof(CreateTenantRequestValidator).Assembly);
+            services.AddHttpContextAccessor();
+
             return services;
         }
         

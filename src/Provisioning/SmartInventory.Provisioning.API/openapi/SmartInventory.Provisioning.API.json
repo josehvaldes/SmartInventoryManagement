@@ -5,6 +5,28 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/public/tenantrequest": {
+      "post": {
+        "tags": [
+          "SmartInventory.Provisioning.API"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/tenants": {
       "get": {
         "tags": [
@@ -77,6 +99,30 @@
                 }
               }
             }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateTenantRequest": {
+        "type": "object",
+        "properties": {
+          "ownerName": {
+            "type": "string"
+          },
+          "ownerEmail": {
+            "type": "string"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": "string"
           }
         }
       }

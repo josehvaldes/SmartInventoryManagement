@@ -13,5 +13,8 @@ namespace SmartInventory.Identity.Abstractions.Persistence
         DbSet<Tenant> Tenants { get; }
         DbSet<TenantMembership> TenantMemberships { get; }
 
+
+        DbSet<TenantRequest> TenantRequests { get; }
+        DbSet<ProvisioningOperation> ProvisioningOperations { get; }
     }
 }
