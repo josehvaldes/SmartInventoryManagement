@@ -5,13 +5,14 @@ import { RequestLayout, DashboardLayout} from '@/components/layouts';
 import { MsalAuthGate } from '@/features/login/components/MsalAuthGate';
 import { Homepage } from '@/features/dashboard/Homepage';
 import { WelcomePage } from '@/features/default/WelcomePage';
+import RequestTenantForm from './features/tenant-request/RequestTenantForm';
 function App() {
   
   return (
     <Routes>
       <Route path="/" element={<WelcomePage />} />
       <Route element={<RequestLayout />}>
-        <Route path="/request-tenant" element={<><div>Request Tenant Page</div></>} />
+        <Route path="/request-tenant" element={<RequestTenantForm/>} />
         <Route path="/request-submitted" element={<><div>Request Submitted Page</div></>} />
       </Route>
       

@@ -40,6 +40,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Inventory\SmartInventory.Domain\SmartInventory.Domain.csproj" />
     <ProjectReference Include="..\..\Inventory\SmartInventory.Identity.Abstractions\SmartInventory.Identity.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Inventory\SmartInventory.Identity.Infrastructure\SmartInventory.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />
     <ProjectReference Include="..\SmartInventory.Provisioning.Contracts\SmartInventory.Provisioning.Contracts.csproj" />
     <ProjectReference Include="..\SmartInventory.Provisioning.Infrastructure\SmartInventory.Provisioning.Infrastructure.csproj" />

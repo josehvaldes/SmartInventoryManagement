@@ -1,10 +1,8 @@
 ﻿using FluentAssertions;
 using NSubstitute;
+using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.CreateTenantRequest;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using Xunit;
 
 namespace SmartInventory.Provisioning.UnitTests.TenantRequests
@@ -15,6 +13,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
         public CreateTenantRequestHandlerTests()
         {
             _db = Substitute.For<IAuthDbContext>();
+            
         }
 
         [Fact]
@@ -27,7 +26,9 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
 
             var handler = new CreateTenantRequestCommandHandler(_db);
             var result = await handler.Handle(request, CancellationToken.None);
-            result.Should().NotBeEmpty();
+            result.Id.Should().NotBeEmpty();
+            result.InvitationCode.Should().NotBeNullOrEmpty();
         }
+
     }
 }

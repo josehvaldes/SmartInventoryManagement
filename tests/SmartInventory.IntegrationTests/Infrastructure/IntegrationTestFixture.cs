@@ -52,6 +52,8 @@ namespace SmartInventory.IntegrationTests.Infrastructure
             // Cleanup resources if needed
             await _factory.DisposeAsync();
             await _database.StopAsync();
+            await _redisContainer.StopAsync();
+            await _localStackContainer.StopAsync();
         }
 
         private async Task CreateS3BucketAsync()

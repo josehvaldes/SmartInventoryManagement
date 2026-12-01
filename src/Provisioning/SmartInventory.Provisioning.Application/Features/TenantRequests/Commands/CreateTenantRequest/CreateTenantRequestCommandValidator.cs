@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using SmartInventory.Domain.Enums;
 using SmartInventory.Identity.Abstractions.Persistence;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,9 @@ namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Comman
             RuleFor(x => x.Slug)
                 .MaximumLength(50).WithMessage("Slug cannot exceed 50 characters.")
                 .NotEmpty().WithMessage("Slug is required.")
-                .MustAsync(BeSlugUnique).WithMessage("Slug must be unique.");
+                .MustAsync(BeSlugUniqueInTenants).WithMessage("There is a tenant with the same slug.")
+                .MustAsync(BeSlugUniqueInTenantRequests).WithMessage("There is a tenant request with the same slug.");
+                
             RuleFor(x => x.Name)
                 .NotEmpty().WithMessage("Tenant name is required.")
                 .MaximumLength(100).WithMessage("Tenant name cannot exceed 100 characters.");
@@ -28,10 +31,19 @@ namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Comman
                 .MaximumLength(100).WithMessage("Owner name cannot exceed 100 characters.");
         }
 
-        private async Task<bool> BeSlugUnique(string slug, CancellationToken cancellationToken)
+        private async Task<bool> BeSlugUniqueInTenants(string slug, CancellationToken cancellationToken)
         {
-            
-            return !await _dbContext.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken);
+            bool isUniqueTenant = !await _dbContext.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken);
+
+            return isUniqueTenant;
+        }
+        private async Task<bool> BeSlugUniqueInTenantRequests(string slug, CancellationToken cancellationToken) 
+        {
+            bool isUniqueTenantRequest = !await _dbContext.TenantRequests.AnyAsync(
+            tr => tr.Slug == slug &&
+            (tr.Status != TenantRequestStatus.Expired && tr.Status != TenantRequestStatus.Rejected), cancellationToken);
+
+            return isUniqueTenantRequest;
         }
     }
 }

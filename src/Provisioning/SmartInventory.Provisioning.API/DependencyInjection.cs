@@ -5,6 +5,7 @@ using Microsoft.Identity.Web;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using SmartInventory.Provisioning.API.Services;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.API.Validators;
 using SmartInventory.Provisioning.Observability;
@@ -30,6 +31,8 @@ namespace SmartInventory.Provisioning.API
 
             services.AddValidatorsFromAssembly(typeof(CreateTenantRequestValidator).Assembly);
             services.AddHttpContextAccessor();
+
+            services.AddScoped<ILinkService, LinkService>();
 
             return services;
         }

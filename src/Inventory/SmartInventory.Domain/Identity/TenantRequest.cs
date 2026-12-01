@@ -15,7 +15,7 @@ namespace SmartInventory.Domain.Identity
         public TenantRequestStatus Status { get; set; } = TenantRequestStatus.Requested;
         
         public string ErrorMessage { get; set; } = string.Empty;
-        public string? InvitationCode { get; set; }
+        public string InvitationCode { get; set; } = string.Empty;
 
         private TenantRequest()
         {
@@ -31,9 +31,16 @@ namespace SmartInventory.Domain.Identity
                 OwnerName = ownerName,
                 OwnerEmail = ownerEmail,
                 PhoneNumber = phoneNumber,
+                InvitationCode = GenerateInvitationCode(),
                 Status = TenantRequestStatus.Requested
             };
             return tenantRequest;
+        }
+
+        private static string GenerateInvitationCode()
+        {
+            // Implement logic to generate a unique invitation code
+            return Guid.NewGuid().ToString("N").ToUpper();
         }
     }
 }

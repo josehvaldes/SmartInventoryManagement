@@ -6,7 +6,6 @@ namespace SmartInventory.Provisioning.API.Endpoints
         public static void MapApiEndpoints(this WebApplication app) 
         {
             app.MapHealthEndpoints();
-            
 
             var v1 = app.NewVersionedApi().MapGroup("/api/v{version:apiVersion}")
                         .HasApiVersion(1.0);

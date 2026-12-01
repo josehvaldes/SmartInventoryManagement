@@ -1,12 +1,16 @@
+using Microsoft.EntityFrameworkCore;
 using Serilog;
+using SmartInventory.Identity.Infrastructure;
+using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Provisioning.API;
 using SmartInventory.Provisioning.API.Configuration;
 using SmartInventory.Provisioning.API.Endpoints;
 using SmartInventory.Provisioning.API.Logging;
 using SmartInventory.Provisioning.API.Middleware;
 using SmartInventory.Provisioning.API.Settings;
-using SmartInventory.Provisioning.Observability;
 using SmartInventory.Provisioning.Application;
+using SmartInventory.Provisioning.Infrastructure;
+using SmartInventory.Provisioning.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +39,8 @@ builder.Services.ConfigureHttpPipeline();
 builder.Services.AddOpenApi();
 builder.Services.AddApiDepedencies(builder.Configuration);
 builder.Services.AddApplicationDependencies(builder.Configuration);
+builder.Services.AddIdentityInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 // Configure the HTTP request pipeline.
@@ -54,4 +60,13 @@ app.UseAuthorization();
 app.MapApiEndpoints(); // Map the endpoints
 app.AddPrometheusMapping(); // Add Prometheus metrics mapping
 
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var authDb = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+    await authDb.Database.MigrateAsync();
+}
+
 app.Run();
+
+public partial class Program { } // For integration testing

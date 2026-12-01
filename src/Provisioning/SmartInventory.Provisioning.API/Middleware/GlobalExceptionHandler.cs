@@ -12,8 +12,8 @@ namespace SmartInventory.Provisioning.API.Middleware
         {
             var (statusCode, title) = exception switch
             {
-                //EntityNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
-                //ValidationException => (StatusCodes.Status422UnprocessableEntity, "Validation Error"),
+                EntityNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
+                ValidationException => (StatusCodes.Status422UnprocessableEntity, "Validation Error"),
                 UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
                 //TenantException tenantException => (tenantException.StatusCode, "Tenant Error"),
                 _ => (StatusCodes.Status500InternalServerError, "Server Error")

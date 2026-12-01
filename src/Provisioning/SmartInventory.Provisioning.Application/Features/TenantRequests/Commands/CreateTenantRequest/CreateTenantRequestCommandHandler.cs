@@ -7,9 +7,9 @@ using System.Text;
 
 namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.CreateTenantRequest
 {
-    public sealed class CreateTenantRequestCommandHandler(IAuthDbContext db) : ICommandHandler<CreateTenantRequestCommand, Guid>
+    public sealed class CreateTenantRequestCommandHandler(IAuthDbContext db) : ICommandHandler<CreateTenantRequestCommand, CreateTenantRequestResult>
     {
-        public async Task<Guid> Handle(CreateTenantRequestCommand command, CancellationToken cancellationToken)
+        public async Task<CreateTenantRequestResult> Handle(CreateTenantRequestCommand command, CancellationToken cancellationToken)
         {
 
             var tenantRequest = TenantRequest.Create(
@@ -20,7 +20,8 @@ namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Comman
                 command.PhoneNumber
                 );
             db.TenantRequests.Add(tenantRequest);
-            return tenantRequest.Id;
+
+            return new CreateTenantRequestResult(tenantRequest.Id, tenantRequest.InvitationCode, tenantRequest.Status.ToString());
         }
     }
 }
