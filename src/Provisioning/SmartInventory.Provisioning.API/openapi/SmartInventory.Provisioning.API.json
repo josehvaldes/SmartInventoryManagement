@@ -22,8 +22,15 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRequestResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -124,6 +131,46 @@
           },
           "phoneNumber": {
             "type": "string"
+          }
+        }
+      },
+      "Link": {
+        "required": [
+          "href",
+          "rel",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "rel": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        }
+      },
+      "TenantRequestResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitationCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
           }
         }
       }

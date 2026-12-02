@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { useTenantRequestRegistration } from '../hooks/useRequestTenantRegister';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { type CreateTenantRequest } from '@/generated/api/types.gen';
+import type { TenantRequestInput } from '@/types/tenantRequest';
 
-function RequestTenantForm() {
+export function RequestTenantForm() {
 
     const [tenantName, setTenantName] = useState('');
     const [slug, setSlug] = useState('');
@@ -13,21 +14,29 @@ function RequestTenantForm() {
     const [ownerEmail, setOwnerEmail] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [status, setStatus] = useState('');
-
+    const { registerTenantRequest } = useTenantRequestRegistration();
 
     async function handleSubmit(e: React.SubmitEvent) {
         e.preventDefault();
+        
         setStatus('submitting');
         // Handle form submission
-        const requestData: CreateTenantRequest = {
+        const requestData: TenantRequestInput = {
             tenantName,
             slug,
             ownerName,
             ownerEmail,
             phoneNumber,
         };
-        console.log(requestData); // Replace this with actual API call
-        setStatus('submitted');
+       
+        try {
+            const response = await registerTenantRequest(requestData);
+            console.log(response); // Handle the response as needed
+            setStatus('submitted');
+        } catch (error) {
+            console.error('Failed to register tenant:', error);
+            setStatus('error');
+        }        
     }
 
     const isSubmitting = status === 'submitting';
@@ -42,7 +51,7 @@ function RequestTenantForm() {
                     </CardDescription>
                 </CardHeader>
 
-                <form onSubmit={handleSubmit} className="contents">
+                <form onSubmit={handleSubmit} className="contents" aria-label="Request Tenant Form">
                     <CardContent className="flex flex-col gap-5">
                         <Field id="tenantName" label="Tenant Name" hint="The display name of the organization.">
                             <Input
@@ -137,4 +146,3 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
     );
 }
 
-export default RequestTenantForm;

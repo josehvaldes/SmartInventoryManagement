@@ -22,7 +22,8 @@ namespace SmartInventory.Provisioning.API.Validators
                 .Matches(@"^[a-z0-9]+(?:-[a-z0-9]+)*$").WithMessage("Slug must be lowercase and can contain hyphens.");
             RuleFor(x => x.PhoneNumber)
                 .NotEmpty().WithMessage("Phone number is required.")
-                .Matches(@"^\+?[1-9]\d{1,14}$").WithMessage("Invalid phone number format.");
+                .Must(phone => phone != null && phone.Count(char.IsDigit) >= 7).WithMessage("Phone number must contain at least 7 digits.")
+                .Matches(@"\A\+?[\d\s\-()]{7,20}\z").WithMessage("Invalid phone number format.");
         }
     }
 }

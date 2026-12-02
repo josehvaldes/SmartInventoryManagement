@@ -39,7 +39,7 @@ namespace SmartInventory.Provisioning.API.Endpoints
                     Links = links
                 };
 
-                return Results.Created($"/tenantrequest/{response.Id}", response);
+                return TypedResults.Created($"/tenantrequest/{response.Id}", response);
             }).WithName("CreateTenantRequest");
         }
     }

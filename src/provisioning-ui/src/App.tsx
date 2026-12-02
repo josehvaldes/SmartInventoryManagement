@@ -5,7 +5,7 @@ import { RequestLayout, DashboardLayout} from '@/components/layouts';
 import { MsalAuthGate } from '@/features/login/components/MsalAuthGate';
 import { Homepage } from '@/features/dashboard/Homepage';
 import { WelcomePage } from '@/features/default/WelcomePage';
-import RequestTenantForm from './features/tenant-request/RequestTenantForm';
+import { RequestTenantForm } from '@/features/tenant-request';
 function App() {
   
   return (

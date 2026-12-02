@@ -8,6 +8,9 @@
 		},
 		{
 			"path": "../tests/provisioning-ui-tests"
+		},
+		{
+			"path": "../.github/workflows"
 		}
 	]
 }

@@ -12,6 +12,19 @@ export type CreateTenantRequest = {
     phoneNumber?: string;
 };
 
+export type Link = {
+    href: string;
+    rel: string;
+    method: string;
+};
+
+export type TenantRequestResponse = {
+    id?: string;
+    invitationCode?: string;
+    status?: string;
+    links?: Array<Link>;
+};
+
 export type CreateTenantRequestData = {
     body: CreateTenantRequest;
     path?: never;
@@ -21,10 +34,12 @@ export type CreateTenantRequestData = {
 
 export type CreateTenantRequestResponses = {
     /**
-     * OK
+     * Created
      */
-    200: unknown;
+    201: TenantRequestResponse;
 };
+
+export type CreateTenantRequestResponse = CreateTenantRequestResponses[keyof CreateTenantRequestResponses];
 
 export type GetApiV1TenantsData = {
     body?: never;

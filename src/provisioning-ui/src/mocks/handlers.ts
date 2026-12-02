@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
+import { type TenantRequestResponse } from '@/generated/api/types.gen';
 
 const ENDPOINT_LATENCY_MS = {
     health: { base: 120, jitter: 80 },
@@ -15,8 +16,18 @@ async function simulateLatency(
 }
 
 export const handlers = [
-    http.get('http://localhost:5174/api/v1/tenantrequests', async () => {
+    http.post('http://localhost:5174/api/v1/public/tenantrequest', async () => {
         await simulateLatency('tenants');
-        return HttpResponse.json({}, { status: 200 });
+        const response: TenantRequestResponse = {
+            id: '1',
+            invitationCode: 'INVITE-1234',
+            status: 'requested',
+            links: [{
+                rel: 'self',
+                href: 'http://localhost:5174/api/v1/public/tenantrequest/1',
+                method: 'POST'
+            }] 
+        }; 
+        return HttpResponse.json(response, { status: 200 });
     })
 ]
