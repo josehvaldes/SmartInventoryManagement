@@ -31,7 +31,6 @@ namespace SmartInventory.API
             services.AddAuthenticationServices(config);
             services.AddOpenTelemetry(config);
 
-            services.AddOpenApi("v1");
             services.AddCors(config);
             services.AddCoreFormConfiguration(config);
 

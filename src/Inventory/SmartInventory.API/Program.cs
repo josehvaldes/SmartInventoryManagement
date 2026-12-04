@@ -45,6 +45,8 @@ builder.Services.AddProblemDetails();
 
 builder.Services.ConfigureHttpPipeline(); // Configure HTTP pipeline settings
 
+builder.Services.AddOpenApi();
+
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);

@@ -1,5 +1,4 @@
 ﻿using Hangfire;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,6 +13,7 @@ using SmartInventory.Infrastructure.Extensions;
 using SmartInventory.Infrastructure.HostedServices;
 using SmartInventory.Infrastructure.Settings;
 using StackExchange.Redis;
+using System.Reflection;
 
 namespace SmartInventory.Infrastructure
 {
@@ -42,10 +42,14 @@ namespace SmartInventory.Infrastructure
             services.AddScoped<IJwtTokenService, JwtTokenService>();
 
             services.AddHangfireClient(config);
-            services.AddHangfireServerHost();
-
-            services.AddHostedService<HangfireJobRegistrationService>();
-
+            
+            var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+            if (!isOpenApiGeneration)
+            {
+                services.AddHangfireServerHost();
+                services.AddHostedService<HangfireJobRegistrationService>();
+            }
+            
             return services;
         }
 

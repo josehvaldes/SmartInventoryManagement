@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Common/SmartInventory.Common/SmartInventory.Common.csproj" />
+    <Project Path="src/Inventory/SmartInventory.Domain/SmartInventory.Domain.csproj" />
+    <Project Path="src/Inventory/SmartInventory.Identity.Infrastructure/SmartInventory.Identity.Infrastructure.csproj" />
+    <Project Path="src/Provisioning/SmartInventory.Provisioning.Application/SmartInventory.Provisioning.Application.csproj" />
+    <Project Path="src/Workers/SmartInventory.Provisioning.Worker/SmartInventory.Provisioning.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+</Solution>

@@ -1,17 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using SmartInventory.Common.Logging;
 using SmartInventory.Identity.Infrastructure;
 using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Provisioning.API;
 using SmartInventory.Provisioning.API.Configuration;
 using SmartInventory.Provisioning.API.Endpoints;
 using SmartInventory.Provisioning.API.Hangfire;
-using SmartInventory.Common.Logging;
 using SmartInventory.Provisioning.API.Middleware;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.Application;
 using SmartInventory.Provisioning.Infrastructure;
 using SmartInventory.Provisioning.Observability;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 

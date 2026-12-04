@@ -30,6 +30,6 @@
     <ProjectReference Include="..\..\Common\SmartInventory.Common\SmartInventory.Common.csproj" />
     <ProjectReference Include="..\..\Inventory\SmartInventory.Domain\SmartInventory.Domain.csproj" />
     <ProjectReference Include="..\..\Inventory\SmartInventory.Identity.Infrastructure\SmartInventory.Identity.Infrastructure.csproj" />
-    <ProjectReference Include="..\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />
+    <ProjectReference Include="..\..\Provisioning\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />
   </ItemGroup>
 </Project>

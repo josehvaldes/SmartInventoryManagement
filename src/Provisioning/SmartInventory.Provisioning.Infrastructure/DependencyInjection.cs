@@ -5,6 +5,7 @@ using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Infrastructure.Data.Cache;
 using SmartInventory.Provisioning.Infrastructure.JobSchedulers;
 using StackExchange.Redis;
+using System.Reflection;
 
 namespace SmartInventory.Provisioning.Infrastructure
 {
@@ -27,7 +28,12 @@ namespace SmartInventory.Provisioning.Infrastructure
             //Add the job scheduler service
             services.AddSingleton<IJobScheduler, StandardJobScheduler>();
 
-            services.AddHangfireClient(config);
+            var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+            if (!isOpenApiGeneration)
+            {
+                services.AddHangfireClient(config);
+            }   
+
             return services;
         }
 
