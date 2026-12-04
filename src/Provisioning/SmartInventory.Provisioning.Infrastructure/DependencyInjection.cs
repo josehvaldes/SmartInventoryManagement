@@ -1,7 +1,9 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Hangfire;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Infrastructure.Data.Cache;
+using SmartInventory.Provisioning.Infrastructure.JobSchedulers;
 using StackExchange.Redis;
 
 namespace SmartInventory.Provisioning.Infrastructure
@@ -22,7 +24,24 @@ namespace SmartInventory.Provisioning.Infrastructure
 
             services.AddSingleton<ICacheService, GarnetCacheService>();
 
+            //Add the job scheduler service
+            services.AddSingleton<IJobScheduler, StandardJobScheduler>();
+
+            services.AddHangfireClient(config);
             return services;
         }
+
+
+        public static IServiceCollection AddHangfireClient(this IServiceCollection services, IConfiguration config)
+        {
+            services.AddHangfire(configuration => configuration
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UseSqlServerStorage(config.GetConnectionString("SmartInventoryDb")));
+
+            return services;
+        }
+
     }
 }

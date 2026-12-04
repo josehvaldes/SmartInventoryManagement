@@ -2,9 +2,9 @@
 using Serilog.Events;
 using System.Diagnostics;
 
-namespace SmartInventory.API.Logging
+namespace SmartInventory.Common.Logging
 {
-    sealed class OpenTelemetryEnricher : ILogEventEnricher
+    public sealed class OpenTelemetryEnricher : ILogEventEnricher
     {
         public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
         {

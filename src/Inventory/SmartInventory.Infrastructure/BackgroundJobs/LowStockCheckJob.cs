@@ -1,20 +1,16 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Hangfire;
 using Microsoft.Extensions.Logging;
-using Quartz;
-using SmartInventory.Application.Common.Interfaces;
-using SmartInventory.Domain.Entities;
-using SmartInventory.Domain.Enums;
 
 namespace SmartInventory.Infrastructure.BackgroundJobs
 {
-    [DisallowConcurrentExecution]
+    [Queue("inventory-jobs")]
     public sealed class LowStockCheckJob(
         //IApplicationDbContext db,
-        //ITenantContext tenantContext,
-        ILogger<LowStockCheckJob> logger) : IJob
+        ILogger<LowStockCheckJob> logger)
     {
-        public static readonly JobKey Key = new("low-stock-check", "inventory");
-        public async Task Execute(IJobExecutionContext context)
+        public static readonly string Key = "low-stock-check";
+        [DisableConcurrentExecution(timeoutInSeconds: 60 * 5)] // Prevent concurrent execution for 5 minutes
+        public async Task ExecuteAsync(CancellationToken cancellationToken)
         {
             logger.LogInformation("LowStockCheckJob started at {Time}", DateTimeOffset.UtcNow);
             try

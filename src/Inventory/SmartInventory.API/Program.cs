@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using SmartInventory.API;
-using SmartInventory.API.Logging;
+using SmartInventory.Common.Logging;
 using SmartInventory.API.Mappings;
 using SmartInventory.API.Middleware;
 using SmartInventory.API.Settings;
@@ -13,6 +13,7 @@ using SmartInventory.Observability;
 using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Identity.Infrastructure;
 using SmartInventory.API.Configurations;
+using SmartInventory.API.Hangfire;
 
 MappingConfig.RegisterMappings();
 
@@ -47,7 +48,6 @@ builder.Services.ConfigureHttpPipeline(); // Configure HTTP pipeline settings
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
-
 builder.Services.AddAPIDependencies(builder.Configuration);
 builder.Services.AddAWSDependencies(builder.Configuration);
 
@@ -82,6 +82,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.AddPrometheusMapping(); // Add Prometheus metrics mapping
+
+app.ConfigureHangfireDashboard(); // Configure Hangfire dashboard
 app.Run();
 
 

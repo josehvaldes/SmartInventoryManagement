@@ -4,9 +4,9 @@ using Serilog.Formatting.Display;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace SmartInventory.Provisioning.API.Logging
+namespace SmartInventory.Common.Logging
 {
-    sealed class PythonCompatibleJsonFormatter(string defaultService, string defaultVersion) : ITextFormatter
+    public sealed class PythonCompatibleJsonFormatter(string defaultService, string defaultVersion) : ITextFormatter
     {
         private static readonly MessageTemplateTextFormatter MessageFormatter = new("{Message:l}", null);
         private static readonly JsonSerializerOptions JsonOptions = new()

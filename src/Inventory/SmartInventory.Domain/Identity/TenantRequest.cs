@@ -1,5 +1,6 @@
 ﻿using SmartInventory.Domain.Entities;
 using SmartInventory.Domain.Enums;
+using SmartInventory.Domain.Events;
 
 namespace SmartInventory.Domain.Identity
 {
@@ -34,7 +35,29 @@ namespace SmartInventory.Domain.Identity
                 InvitationCode = GenerateInvitationCode(),
                 Status = TenantRequestStatus.Requested
             };
+            tenantRequest.AddCreatedDomainEvent();
             return tenantRequest;
+        }
+
+        private void AddCreatedDomainEvent()
+        {
+            _domainEvents.Add(new TenantRequestCreatedEvent(this.Clone()));
+        }
+
+        private TenantRequest Clone()
+        {
+            return new TenantRequest
+            {
+                Id = this.Id,
+                OwnerName = this.OwnerName,
+                OwnerEmail = this.OwnerEmail,
+                TenantName = this.TenantName,
+                Slug = this.Slug,
+                PhoneNumber = this.PhoneNumber,
+                Status = this.Status,
+                ErrorMessage = this.ErrorMessage,
+                InvitationCode = this.InvitationCode
+            };
         }
 
         private static string GenerateInvitationCode()

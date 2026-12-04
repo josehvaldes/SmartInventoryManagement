@@ -25,8 +25,12 @@
     <Content Include="..\..\seeds\SmartInventory.Seeds\Data\suppliers.json" Link="Data\suppliers.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenants.json" Link="Data\tenants.json" />
-    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_memberships.json" Link="Data\tenant_memberships.json" />
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenants.json" Link="Data\tenants.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_memberships.json" Link="Data\tenant_memberships.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\seeds\SmartInventory.Seeds\Data\users.json" Link="Data\users.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -60,7 +64,6 @@
     <ProjectReference Include="..\..\src\Inventory\SmartInventory.Identity.Abstractions\SmartInventory.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Inventory\SmartInventory.Identity.Infrastructure\SmartInventory.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Inventory\SmartInventory.Infrastructure\SmartInventory.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\seeds\SmartInventory.Seeds\SmartInventory.Seeds.csproj" />
   </ItemGroup>
 
   <ItemGroup>

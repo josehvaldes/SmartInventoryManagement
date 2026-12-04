@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace SmartInventory.UnitTests.Common
 {
-    internal sealed class PrivateSetterContractResolver : DefaultContractResolver
+    public sealed class PrivateSetterContractResolver : DefaultContractResolver
     {
         protected override JsonProperty CreateProperty(MemberInfo member, MemberSerialization memberSerialization)
         {

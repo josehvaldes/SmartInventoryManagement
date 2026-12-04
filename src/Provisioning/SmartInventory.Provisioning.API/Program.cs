@@ -5,7 +5,8 @@ using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Provisioning.API;
 using SmartInventory.Provisioning.API.Configuration;
 using SmartInventory.Provisioning.API.Endpoints;
-using SmartInventory.Provisioning.API.Logging;
+using SmartInventory.Provisioning.API.Hangfire;
+using SmartInventory.Common.Logging;
 using SmartInventory.Provisioning.API.Middleware;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.Application;
@@ -59,6 +60,7 @@ app.UseAuthorization();
 
 app.MapApiEndpoints(); // Map the endpoints
 app.AddPrometheusMapping(); // Add Prometheus metrics mapping
+app.ConfigureHangfireDashboard(); // Configure Hangfire dashboard
 
 if (app.Environment.IsDevelopment())
 {

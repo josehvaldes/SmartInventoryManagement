@@ -18,4 +18,8 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.5" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Common\Services\" />
+  </ItemGroup>
+
 </Project>

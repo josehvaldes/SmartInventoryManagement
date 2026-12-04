@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Hangfire;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,8 +8,10 @@ using SmartInventory.Application.Common.Cache;
 using SmartInventory.Application.Common.Interfaces;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Infrastructure.Auth;
+using SmartInventory.Infrastructure.BackgroundJobs;
 using SmartInventory.Infrastructure.Data.Cache;
 using SmartInventory.Infrastructure.Extensions;
+using SmartInventory.Infrastructure.HostedServices;
 using SmartInventory.Infrastructure.Settings;
 using StackExchange.Redis;
 
@@ -21,9 +25,6 @@ namespace SmartInventory.Infrastructure
         {
             // Register DbContexts and expose them as interfaces for handlers to inject
             services.AddInventoryDbContext(config);
-
-            // Register Quartz jobs
-            services.AddQuartzJobs(config);
 
             services.AddSingleton<ICacheService, GarnetCacheService>();
                         
@@ -40,7 +41,35 @@ namespace SmartInventory.Infrastructure
 
             services.AddScoped<IJwtTokenService, JwtTokenService>();
 
+            services.AddHangfireClient(config);
+            services.AddHangfireServerHost();
+
+            services.AddHostedService<HangfireJobRegistrationService>();
+
             return services;
         }
+
+        public static IServiceCollection AddHangfireClient(this IServiceCollection services, IConfiguration config)
+        {
+            services.AddHangfire(configuration => configuration
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UseSqlServerStorage(config.GetConnectionString("SmartInventoryDb")));
+
+            return services;
+        }
+
+        public static IServiceCollection AddHangfireServerHost(this IServiceCollection services)
+        {
+            // Register on Hangfire server to process background jobs
+            services.AddHangfireServer(options => {
+                options.WorkerCount = Environment.ProcessorCount * 2;
+                options.Queues = new[] { "inventory-jobs", "notifications-jobs", "default" };
+            });
+
+            return services;
+        }
+
     }
 }
