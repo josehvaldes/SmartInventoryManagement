@@ -14,7 +14,7 @@ namespace SmartInventory.Provisioning.Application.Common.EventHandlers
         {
             var tenant = notification.TenantRequest;
             _logger.LogInformation("Tenant request created: {TenantId}", tenant.Id);
-            jobScheduler.EnqueueJob<IProvisionTenantRequestJob>(tenant.Id.ToString());
+            jobScheduler.EnqueueJob<IProvisionTenantRequestJob>(tenant.Id);
         }
     }
 }

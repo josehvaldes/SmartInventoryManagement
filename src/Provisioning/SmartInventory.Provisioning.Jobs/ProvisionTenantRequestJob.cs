@@ -1,14 +1,13 @@
-﻿using Hangfire;
+﻿using Microsoft.Extensions.Logging;
 using SmartInventory.Identity.Abstractions.Persistence;
 using SmartInventory.Provisioning.Application.Common.Jobs;
 
-namespace SmartInventory.Provisioning.Worker.Jobs
+namespace SmartInventory.Provisioning.Jobs
 {
-    [Queue("provisioning-jobs")]
     public class ProvisionTenantRequestJob(ILogger<ProvisionTenantRequestJob> logger,
         IAuthDbContext db) : IProvisionTenantRequestJob
     {
-        public async Task ExecuteAsync(string instanceId)
+        public async Task ExecuteAsync(Guid instanceId)
         {
             logger.LogInformation("Executing ProvisionTenantRequestJob with InstanceId: {InstanceId}", instanceId);
             
@@ -18,7 +17,7 @@ namespace SmartInventory.Provisioning.Worker.Jobs
                 logger.LogWarning("TenantRequest with Id {InstanceId} not found.", instanceId);
                 return;
             }
-            logger.LogInformation("Provisioning tenant request for Id: {InstanceId}, TenantName: {TenantName}", instanceId, entity.TenantName);
+            logger.LogInformation("Provisioning tenant request for Id: {InstanceId}, TenantName: {TenantName} is under construction", instanceId, entity.TenantName);
         }
     }
 }

@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using SmartInventory.Identity.Abstractions.Persistence;
 using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Provisioning.Application.Common.Jobs;
-using SmartInventory.Provisioning.Worker.Jobs;
 using SmartInventory.Provisioning.Worker.Settings;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Prometheus;
 using SmartInventory.Provisioning.Worker.Observability;
+using SmartInventory.Provisioning.Jobs;
 
 
 namespace SmartInventory.Provisioning.Worker
@@ -43,7 +43,7 @@ namespace SmartInventory.Provisioning.Worker
                 .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
                 .UseSimpleAssemblyNameTypeSerializer()
                 .UseRecommendedSerializerSettings()
-                .UseSqlServerStorage(config.GetConnectionString("SmartInventoryDb")));
+                .UseSqlServerStorage(config.GetConnectionString("HangfireDb")));
 
             return services;
         }
@@ -53,7 +53,7 @@ namespace SmartInventory.Provisioning.Worker
             services.AddHangfireServer(o =>
             {
                 o.WorkerCount = Environment.ProcessorCount * 2;
-                o.Queues = new[] { "provisioning-jobs", "notifications-jobs", "default" };
+                o.Queues = new[] { JobQueues.Provisioning, JobQueues.Notifications, JobQueues.Default };
             });
             return services;
         }

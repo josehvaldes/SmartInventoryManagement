@@ -3,6 +3,7 @@ namespace SmartInventory.Provisioning.Application.Common.Jobs
 {
     public interface IJob
     {
-        Task ExecuteAsync(string instanceId);
+        static abstract string QueueName { get; }
+        Task ExecuteAsync(Guid instanceId);
     }
 }

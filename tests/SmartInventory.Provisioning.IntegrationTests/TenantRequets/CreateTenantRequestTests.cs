@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using SmartInventory.Provisioning.Application.Common.Jobs;
 using SmartInventory.Provisioning.Contracts.Requests;
 using SmartInventory.Provisioning.Contracts.Responses;
 using SmartInventory.Provisioning.IntegrationTests.Infrastructure;
@@ -116,6 +117,30 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             var errorResponse = await secondResponse.Content.ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken: CancellationToken.None);
             errorResponse.Should().NotBeNull();
             errorResponse!.Errors.Should().ContainKey("Slug");
+        }
+
+        [Fact]
+        public async Task CreateTenantRequest_HangfireJobIsScheduled()
+        {
+            var request = CreateValidRequest("hangfire-test-tenant");
+            var response = await Client.PostAsJsonAsync("/api/v1/public/tenantrequest", request, CancellationToken.None);
+            response.StatusCode.Should().Be(System.Net.HttpStatusCode.Created);
+            var responseData = await response.Content.ReadFromJsonAsync<TenantRequestResponse>(cancellationToken: CancellationToken.None);
+            responseData.Should().NotBeNull();
+            var tenantRequestId = responseData!.Id;
+            tenantRequestId.Should().NotBeEmpty();
+
+            // Check if the Hangfire job is scheduled
+            var monitoringApi = fixture.HangfireMonitoring;
+            var jobs = fixture.HangfireMonitoring.EnqueuedJobs(JobQueues.Provisioning, 0, 100);
+
+            var matchingJobs = jobs.Where(entry => entry.Value.Job is { } job
+                                && job.Type == typeof(IProvisionTenantRequestJob)
+                                && job.Method.Name == nameof(IProvisionTenantRequestJob.ExecuteAsync)
+                                && job.Args.Count == 1
+                                && Equals(job.Args[0], tenantRequestId));
+            
+            matchingJobs.Should().ContainSingle();
         }
 
         private static CreateTenantRequest CreateValidRequest(string slug = "test-tenant") => new()

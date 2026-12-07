@@ -7,7 +7,6 @@ using SmartInventory.Application.Common.Cache;
 using SmartInventory.Application.Common.Interfaces;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Infrastructure.Auth;
-using SmartInventory.Infrastructure.BackgroundJobs;
 using SmartInventory.Infrastructure.Data.Cache;
 using SmartInventory.Infrastructure.Extensions;
 using SmartInventory.Infrastructure.HostedServices;
@@ -55,11 +54,23 @@ namespace SmartInventory.Infrastructure
 
         public static IServiceCollection AddHangfireClient(this IServiceCollection services, IConfiguration config)
         {
-            services.AddHangfire(configuration => configuration
-                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-                .UseSimpleAssemblyNameTypeSerializer()
-                .UseRecommendedSerializerSettings()
-                .UseSqlServerStorage(config.GetConnectionString("SmartInventoryDb")));
+            services.AddHangfire((serviceProvider, configuration) =>
+            {
+                var config = serviceProvider.GetRequiredService<IConfiguration>();
+                var connectionString = config.GetConnectionString("HangfireDb");
+
+                if (string.IsNullOrWhiteSpace(connectionString))
+                {
+                    throw new InvalidOperationException(
+                        "Connection string 'HangfireDb' is missing or empty.");
+                }
+
+                configuration
+                    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                    .UseSimpleAssemblyNameTypeSerializer()
+                    .UseRecommendedSerializerSettings()
+                    .UseSqlServerStorage(connectionString);
+            });
 
             return services;
         }

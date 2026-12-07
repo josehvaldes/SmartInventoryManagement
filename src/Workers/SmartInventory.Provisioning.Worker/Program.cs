@@ -2,6 +2,7 @@ using Serilog;
 using SmartInventory.Common.Logging;
 using SmartInventory.Provisioning.Worker;
 using SmartInventory.Provisioning.Worker.Settings;
+using SmartInventory.Identity.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -18,7 +19,7 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 
 builder.Services.AddSerilog();
-
+builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddWorkerDependencies(builder.Configuration);
 
 var host = builder.Build();

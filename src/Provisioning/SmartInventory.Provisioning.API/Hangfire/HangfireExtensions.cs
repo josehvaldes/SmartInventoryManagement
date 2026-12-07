@@ -1,4 +1,5 @@
 ﻿using Hangfire;
+using SmartInventory.Provisioning.API.Settings;
 using System.Reflection;
 
 namespace SmartInventory.Provisioning.API.Hangfire
@@ -10,7 +11,10 @@ namespace SmartInventory.Provisioning.API.Hangfire
             var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
             if (!isOpenApiGeneration)
             {
-                app.UseHangfireDashboard("/hangfire", new DashboardOptions
+                var config = app.ApplicationServices.GetRequiredService<IConfiguration>();
+                var hangfireSettings = config.GetSection(HangfireSettings.SectionName).Get<HangfireSettings>()?? new HangfireSettings();
+
+                app.UseHangfireDashboard(hangfireSettings.DashboardPath, new DashboardOptions
                 {
                     Authorization = new[] { new HangfireAuthorizationFilter() }
                 });

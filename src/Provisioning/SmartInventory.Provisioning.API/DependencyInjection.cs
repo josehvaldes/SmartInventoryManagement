@@ -1,5 +1,6 @@
 ﻿using Asp.Versioning;
 using FluentValidation;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
 using OpenTelemetry.Context.Propagation;
@@ -8,8 +9,11 @@ using OpenTelemetry.Trace;
 using SmartInventory.Provisioning.API.Services;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.API.Validators;
+using SmartInventory.Provisioning.Application.Common.Jobs;
 using SmartInventory.Provisioning.Observability;
+using System.Reflection;
 using System.Threading.RateLimiting;
+using SmartInventory.Provisioning.Jobs;
 
 namespace SmartInventory.Provisioning.API
 {
@@ -33,6 +37,31 @@ namespace SmartInventory.Provisioning.API
             services.AddHttpContextAccessor();
 
             services.AddScoped<ILinkService, LinkService>();
+
+            services.AddHangfireServerDependencies(configuration);
+
+            
+            return services;
+        }
+
+        public static IServiceCollection AddHangfireServerDependencies(this IServiceCollection services, IConfiguration config) 
+        {
+            var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+            if (isOpenApiGeneration)
+            {
+                return services; // Skip Hangfire server setup during OpenAPI generation
+            }
+
+            var hangfireSettings = config.GetSection(HangfireSettings.SectionName).Get<HangfireSettings>() ?? new HangfireSettings();
+            if (hangfireSettings.UseInternalServer)
+            {
+                services.AddProvisioningJobs(config);
+                services.AddHangfireServer(options =>
+                {
+                    options.Queues = new[] { JobQueues.Provisioning, JobQueues.Cleanup, JobQueues.Notifications, JobQueues.Default };
+                    options.WorkerCount = Environment.ProcessorCount * 2;
+                });
+            }
 
             return services;
         }

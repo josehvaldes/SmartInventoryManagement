@@ -37,9 +37,10 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:SmartInventoryDb"] = connectionString,
-                    ["ConnectionStrings:redis"] = redisConnectionString,
-                    ["RateLimiting:AuthEndpoints:PermitLimit"] = "1000"
+                    ["ConnectionStrings:HangfireDb"] = connectionString,
+                    ["ConnectionStrings:SmartInventoryDb"] = connectionString,                    
+                    ["ConnectionStrings:Redis"] = redisConnectionString,
+                    ["RateLimiting:AuthEndpoints:PermitLimit"] = "1000",
                 });
             });
 

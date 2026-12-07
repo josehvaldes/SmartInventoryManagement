@@ -42,8 +42,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
         QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' +
         QUOTENAME(t.name) +
         N' NOCHECK CONSTRAINT ALL;'
-    from sys.tables t 
-        where t.name <> '__EFMigrationsHistory';
+    from sys.tables t join sys.schemas s on t.schema_id = s.schema_id
+        where s.name <> 'HangFire' AND t.name <> '__EFMigrationsHistory';
 
     EXEC sp_executesql @disableSql;
 
@@ -55,8 +55,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
         N'DELETE FROM ' +
         QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' +
         QUOTENAME(t.name) + N';'
-    from sys.tables t 
-        where t.name <> '__EFMigrationsHistory';
+    from sys.tables t join sys.schemas s on t.schema_id = s.schema_id
+        where s.name <> 'HangFire' AND t.name <> '__EFMigrationsHistory';
 
 
     EXEC sp_executesql @deleteSql;
@@ -70,8 +70,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
         QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' +
         QUOTENAME(t.name) +
         N' WITH CHECK CHECK CONSTRAINT ALL;'
-    from sys.tables t 
-        where t.name <> '__EFMigrationsHistory';
+    from sys.tables t join sys.schemas s on t.schema_id = s.schema_id
+        where s.name <> 'HangFire' AND t.name <> '__EFMigrationsHistory';
 
     EXEC sp_executesql @enableSql;
             ";

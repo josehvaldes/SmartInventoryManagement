@@ -76,7 +76,8 @@ namespace SmartInventory.IntegrationTests.Infrastructure
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:SmartInventoryDb"] = connectionString,
-                    ["ConnectionStrings:redis"] = redisConnectionString,
+                    ["ConnectionStrings:HangFireDb"] = connectionString,
+                    ["ConnectionStrings:Redis"] = redisConnectionString,
                     ["RateLimiting:AuthEndpoints:PermitLimit"] = "1000"
                 });
             });

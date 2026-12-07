@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SmartInventory.Identity.Infrastructure.Data.Context;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Hangfire;
+using Hangfire.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
 using Testcontainers.Redis;
 using Xunit;
@@ -21,6 +21,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
         private ProvisioningWebApplicationFactory _factory = null!;
         public string ConnectionString => _database.GetConnectionString();
         public string RedisConnectionString => _redisContainer.GetConnectionString();
+
+        public IMonitoringApi HangfireMonitoring => _factory.Services.GetRequiredService<JobStorage>().GetMonitoringApi();
 
         public HttpClient Client { get; private set; } = null!;
         public async ValueTask InitializeAsync() 

@@ -424,3 +424,4 @@ FodyWeavers.xsd
 .codacy
 
 .vscode
+src/Workers/SmartInventory.Provisioning.Worker/appsettings.Development.json

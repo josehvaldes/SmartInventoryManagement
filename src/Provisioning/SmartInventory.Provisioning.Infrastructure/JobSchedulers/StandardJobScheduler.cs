@@ -6,14 +6,14 @@ namespace SmartInventory.Provisioning.Infrastructure.JobSchedulers
 {
     public class StandardJobScheduler(IBackgroundJobClient backgroundJobClient) : IJobScheduler
     {
-        public void EnqueueJob<TJob>(string jobId) where TJob : IJob
+        public void EnqueueJob<TJob>(Guid jobId) where TJob : IJob
         {
-            backgroundJobClient.Enqueue<TJob>(job => job.ExecuteAsync(jobId));
+            backgroundJobClient.Enqueue<TJob>(TJob.QueueName, job => job.ExecuteAsync(jobId));
         }
 
-        public void ScheduleJob<TJob>(string jobId, TimeSpan delay) where TJob : IJob
+        public void ScheduleJob<TJob>(Guid jobId, TimeSpan delay) where TJob : IJob
         {
-            backgroundJobClient.Schedule<TJob>(job => job.ExecuteAsync(jobId), delay);
+            backgroundJobClient.Schedule<TJob>(TJob.QueueName, job => job.ExecuteAsync(jobId), delay);
         }
     }
 }
