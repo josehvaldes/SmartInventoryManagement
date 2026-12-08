@@ -1,5 +1,6 @@
 import { InteractionStatus } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
+import { useCallback } from "react";
 import { apiScopes } from "@/utils/apiScopes";
 
 export const useMsalAuth = () => {
@@ -8,7 +9,7 @@ export const useMsalAuth = () => {
     const isAuthenticated = account !== null;
     const isLoading = inProgress !== InteractionStatus.None;
 
-    const login = async () => {
+    const login = useCallback(async () => {
         try 
         {
             console.log("Starting login process...");
@@ -23,7 +24,7 @@ export const useMsalAuth = () => {
             throw error;
         }
         
-    };
+    }, [instance]);
 
     const logout = async () => {
         await instance.logoutPopup({ account: account ?? undefined });

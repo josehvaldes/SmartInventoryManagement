@@ -55,7 +55,7 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             responseData.Should().NotBeNull();
 
             await using var db = CreateAuthDbContext();
-            var persistedRequest = await db.TenantRequests.FindAsync([responseData!.Id]);
+            var persistedRequest = await db.TenantRequests.FindAsync([responseData!.Id], CancellationToken.None);
             persistedRequest.Should().NotBeNull();
             persistedRequest!.OwnerName.Should().Be(request.OwnerName);
             persistedRequest.OwnerEmail.Should().Be(request.OwnerEmail);
@@ -131,8 +131,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             tenantRequestId.Should().NotBeEmpty();
 
             // Check if the Hangfire job is scheduled
-            var monitoringApi = fixture.HangfireMonitoring;
-            var jobs = fixture.HangfireMonitoring.EnqueuedJobs(JobQueues.Provisioning, 0, 100);
+            var monitoringApi = Fixture.HangfireMonitoring;
+            var jobs = Fixture.HangfireMonitoring.EnqueuedJobs(JobQueues.Provisioning, 0, 100);
 
             var matchingJobs = jobs.Where(entry => entry.Value.Job is { } job
                                 && job.Type == typeof(IProvisionTenantRequestJob)

@@ -7,6 +7,7 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
 {
     public abstract class IntegrationTest(IntegrationTestFixture fixture) : IAsyncLifetime
     {
+        protected IntegrationTestFixture Fixture => fixture;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         protected readonly HttpClient Client = fixture.Client;
 

@@ -24,7 +24,7 @@ export const MsalAuthGate = ({ children }: MsalAuthGateProps) => {
             autoLoginAttempted.current = true;
             login().catch(() => { /* already logged; user can retry with the button */ });
         }
-    }, [isAuthenticated, isLoading]);
+    }, [isAuthenticated, isLoading, login]);
 
     if (isAuthenticated) {
         const user:User | null = account === null ? null
