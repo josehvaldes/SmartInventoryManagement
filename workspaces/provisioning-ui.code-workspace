@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../src/provisioning-ui"
+		},
+		{
+			"path": "../docs"
+		},
+		{
+			"path": "../tests/provisioning-ui-tests"
+		},
+		{
+			"path": "../.github/workflows"
+		}
+	]
+}

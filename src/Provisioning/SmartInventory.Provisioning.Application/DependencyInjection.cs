@@ -1,0 +1,29 @@
+﻿using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SmartInventory.Provisioning.Application.Common.Behaviors;
+using SmartInventory.Provisioning.Application.Common.Cache;
+
+namespace SmartInventory.Provisioning.Application
+{
+    public static class DependencyInjection
+    {
+
+        public static IServiceCollection AddApplicationDependencies(
+            this IServiceCollection services,
+            IConfiguration config)
+        {
+            services.AddMediatR(cfg => {
+                cfg.RegisterServicesFromAssembly(typeof(ApplicationAssemblyMarker).Assembly);
+                cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+                cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+                cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));
+            });
+
+            services.AddValidatorsFromAssembly(typeof(ValidationBehavior<,>).Assembly);
+            services.AddScoped<ICacheKeyFactory, CacheKeyFactory>();
+            return services;
+        }
+    }
+}

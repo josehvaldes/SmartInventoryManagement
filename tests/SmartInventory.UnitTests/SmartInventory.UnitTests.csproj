@@ -58,12 +58,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SmartInventory.Application\SmartInventory.Application.csproj" />
-    <ProjectReference Include="..\..\src\SmartInventory.Contracts\SmartInventory.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\SmartInventory.Domain\SmartInventory.Domain.csproj" />
-    <ProjectReference Include="..\..\src\SmartInventory.Infrastructure\SmartInventory.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\SmartInventory.API\SmartInventory.API.csproj" />
+    <ProjectReference Include="..\..\src\Inventory\SmartInventory.Application\SmartInventory.Application.csproj" />
+    <ProjectReference Include="..\..\src\Inventory\SmartInventory.Contracts\SmartInventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Inventory\SmartInventory.Domain\SmartInventory.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Inventory\SmartInventory.Infrastructure\SmartInventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Inventory\SmartInventory.API\SmartInventory.API.csproj" />
     <ProjectReference Include="..\..\seeds\SmartInventory.Seeds\SmartInventory.Seeds.csproj" />
+    <ProjectReference Include="..\SmartInventory.UnitTests.Common\SmartInventory.UnitTests.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>

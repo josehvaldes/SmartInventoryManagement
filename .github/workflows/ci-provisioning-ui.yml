@@ -1,0 +1,75 @@
+name: CI Provisioning
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/provisioning-ui/**'
+      - 'tests/provisioning-ui-tests/**'
+      - 'src/Provisioning/SmartInventory.Provisioning.API/openapi/**'
+      - '.github/workflows/ci-provisioning-ui.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/provisioning-ui/**'
+      - 'tests/provisioning-ui-tests/**'
+      - 'src/Provisioning/SmartInventory.Provisioning.API/openapi/**'
+      - '.github/workflows/ci-provisioning-ui.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provisioning-ui:
+    name: Provisioning UI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/provisioning-ui
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: src/provisioning-ui/package-lock.json
+      - run: npm ci
+      - run: npm run generate:contracts
+      - name: Verify generated API client is up to date
+        run: git diff --exit-code -- src/generated
+      - run: npm run lint
+      - run: npm run build
+  playwright:
+    name: Playwright Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            src/provisioning-ui/package-lock.json
+            tests/provisioning-ui-tests/package-lock.json
+      - run: npm ci
+        working-directory: src/provisioning-ui
+      - run: npm ci
+        working-directory: tests/provisioning-ui-tests
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/provisioning-ui-tests
+      - run: npm run test:e2e
+        working-directory: tests/provisioning-ui-tests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            tests/provisioning-ui-tests/playwright-report/
+            tests/provisioning-ui-tests/test-results/
+          if-no-files-found: ignore

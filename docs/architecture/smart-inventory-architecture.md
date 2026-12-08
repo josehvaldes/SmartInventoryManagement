@@ -3,11 +3,16 @@
 ## Project Information
 
 **Project Name:** Smart Inventory Management System  
-**Technology Stack:** .NET 10, C# 13, ASP.NET Core (Controllers + API Versioning)  
+**Technology Stack:** .NET 10, ASP.NET Core (Inventory controllers and Provisioning minimal APIs), React and TypeScript
+
 **Database:** SQL Server (two DbContexts)  
 **Caching:** Microsoft Garnet via StackExchange.Redis  
 **File Storage:** AWS S3 (via AWSSDK.S3 + Polly resilience)  
 **Orchestration:** .NET Aspire (local development)  
+**Background Processing:** Hangfire with SQL Server storage for provisioning
+
+**Observability:** Prometheus, OpenTelemetry, Grafana, Loki and Tempo
+
 **Timeline:** 6 weeks  
 **Purpose:** Portfolio POC demonstrating modern .NET backend practices and integration with AI agents
 
@@ -48,6 +53,23 @@ Traditional Clean Architecture often introduces Repository and Unit of Work abst
 ---
 
 ## Solution Structure
+
+The inventory-focused tree below omits the `src/Inventory/` parent directory. Additional provisioning components are organized as follows:
+
+```text
+src/Provisioning/
+   SmartInventory.Provisioning.API/            # Minimal API host
+   SmartInventory.Provisioning.Application/    # Use cases and job abstractions
+   SmartInventory.Provisioning.Contracts/      # API contracts
+   SmartInventory.Provisioning.Infrastructure/ # Cache and Hangfire scheduling
+   SmartInventory.Provisioning.Jobs/          # Background job implementations
+   SmartInventory.Provisioning.Observability/ # API metrics
+src/Workers/SmartInventory.Provisioning.Worker/ # Dedicated Hangfire host
+src/provisioning-ui/                         # React administration SPA
+tests/SmartInventory.Provisioning.UnitTests/
+tests/SmartInventory.Provisioning.IntegrationTests/
+tests/provisioning-ui-tests/                 # Playwright tests
+```
 
 ```
 SmartInventory/
@@ -391,6 +413,18 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 
 ---
 
+### 8. Provisioning API, Worker, and SPA
+
+The provisioning boundary handles platform-level tenant lifecycle operations independently of the tenant-scoped Inventory API. Its API uses ASP.NET Core minimal endpoints, API versioning, FluentValidation, ProblemDetails, rate limiting, CORS, and Microsoft Entra ID authentication. Platform administration and token audiences remain separate from Inventory's JWT authentication; see [ADR 0006](../adr/0006-tenant-provisioning.md).
+
+The React and TypeScript SPA uses MSAL for authentication, TanStack Query for server state, and a generated API client. Provisioning application and contract projects define use cases and HTTP models; infrastructure provides caching and job scheduling. Shared identity infrastructure supplies `AuthDbContext`. Provisioning owns tenant and membership lifecycle writes, while Inventory owns inventory business data.
+
+The API registers a Hangfire client and uses SQL Server via `ConnectionStrings:HangfireDb`. `SmartInventory.Provisioning.Worker` is a separate host that runs Hangfire jobs against the same storage. It listens to the provisioning, notifications, and default queues. The API can also host a server when `Hangfire:UseInternalServer` is `true`; that server additionally listens to cleanup. The checked-in API setting is `false`, so an appropriately configured worker or other Hangfire server must run to process queued jobs. Running both hosts causes them to consume their shared queues concurrently.
+
+The worker and API need access to the relevant application dependencies and the same Hangfire storage. Keep jobs idempotent and monitor failures; the standalone worker does not process the cleanup queue. Provisioning workflow and invitation details that have not yet been implemented remain design requirements, not completed features.
+
+---
+
 ## Database Architecture
 
 ### Dual DbContext Strategy
@@ -504,27 +538,43 @@ Separate migration folders under `Infrastructure/Migrations/`:
 - **.NET Aspire** — Local development orchestration and dashboard (`SmartInventory.AspireAppHost`)
   - Service discovery, structured logs, and health monitoring during development
 
+### Provisioning Background Jobs
+
+- **Hangfire** — SQL Server-backed job storage, client scheduling in the Provisioning API, and execution by the standalone worker or optional internal API server.
+- **Queues** — Both hosts process provisioning, notifications, and default; only the internal API server is configured for cleanup.
+- **Configuration** — Set `ConnectionStrings:HangfireDb` consistently across hosts and configure `Hangfire:UseInternalServer` on the API according to the deployment.
+
 ### Logging & Monitoring
+
 - **Serilog** — Structured logging
   - Serilog.AspNetCore 10.x
   - Serilog.Sinks.Console — Console output with custom template
   - Serilog.Sinks.File — Rolling daily file logs (`Logs/apilog-*.txt`)
   - Serilog.Enrichers.Environment — Machine name enrichment
   - Serilog.Settings.Configuration — Config-driven setup
+- Provisioning API and worker emit structured Serilog console logs with service and trace context enrichment.
+- The Provisioning API exposes Prometheus HTTP metrics at `/metrics`. The worker exposes a separate Prometheus metrics endpoint on its configured port (`Prometheus:Port`, default 8080 in its appsettings).
+- Both hosts configure OpenTelemetry tracing with ASP.NET Core and HTTP client instrumentation, a custom activity source, W3C trace context propagation, and an OTLP exporter configured by `OpenTelemetry:OtlpEndpoint`.
+- The local observability stack includes an OpenTelemetry Collector and Tempo for traces, Promtail and Loki for container logs, Grafana for visualization, and a separately configured Prometheus service for metrics.
 
 ### Authentication & Security
-- **JWT Bearer Authentication** — 
-- **BCrypt.Net** or **Identity.PasswordHasher** — 
-- **AuthDbContext** with User/Role/UserRole entities ready
+
+- **Inventory API:** its existing JWT-based authentication and tenant-scoped authorization.
+- **Provisioning API:** Microsoft Entra ID bearer authentication and a separate platform authorization boundary.
 
 ### API Documentation
+
 - **Microsoft.AspNetCore.OpenApi** — OpenAPI document generation
 - Per-version OpenAPI documents (`/openapi/v1.json`)
+- The Provisioning API generates its OpenAPI document during build under `src/Provisioning/SmartInventory.Provisioning.API/openapi/`. The SPA generates its TypeScript client from that contract; frontend CI checks that generated output is up to date.
 
 ### Testing
+
 - **xUnit** — Testing framework
 - **FluentAssertions** — Readable test assertions
-- Unit tests and integration tests (mapping, math, etc.)
+- Unit tests and integration tests cover the inventory and provisioning boundaries; the UI also has Playwright tests.
+- Provisioning integration tests use Testcontainers for SQL Server and Redis, apply `AuthDbContext` migrations, and host the API using `WebApplicationFactory` with test authentication and container connection strings. The fixture disables the API's internal Hangfire server, while tests can inspect scheduled jobs in SQL-backed Hangfire storage.
+- Provisioning test setup clears application tables with SQL while preserving the Hangfire schema and migration history. Docker is required for container-backed tests.
 
 ### Containerization
 - **Docker** — API Dockerfile (Linux target)
@@ -626,17 +676,14 @@ Separate migration folders under `Infrastructure/Migrations/`:
 - JSON serialization for cached values
 
 ### 5. Authentication & Authorization 
-- JWT token-based authentication
-- Role-based authorization
-- Dedicated `AuthDbContext` with User, Role, UserRole entities
-- Token refresh mechanism (Planned)
-- Secure password storage
+
+- Inventory uses JWT-based tenant-scoped authentication and authorization.
+- Provisioning uses Entra ID authentication and a separate platform authorization boundary.
+- Shared identity persistence includes users and tenant membership data.
 
 ### 6. Background Jobs (Quartz.NET)
-- **Low Stock Check Job** — Runs every hour
-- **Stock Snapshot Job** — Runs daily at midnight
-- **Reorder Suggestion Job** — Runs daily at 8 AM
-- Job execution logging and error handling
+
+- Inventory background jobs use Quartz.NET; provisioning uses the separately hosted Hangfire execution described above.
 
 ---
 
@@ -749,8 +796,10 @@ All API endpoints communicate via:
 - Kubernetes-ready (if needed)
 
 ### CI/CD Pipeline
+
 - Automated builds
 - Unit and integration tests
+- Provisioning API and UI workflows run on relevant pull requests; the UI workflow checks generated contracts, lint, build, and Playwright tests.
 - Code quality checks
 - Automated deployments
 
@@ -802,6 +851,6 @@ All API endpoints communicate via:
 
 ---
 
-**Document Version:** 3.0  
-**Last Updated:** April 2026  
+**Document Version:** 4.0  
+**Last Updated:** December 2026  
 **Author: Jose Valdes, Senior .NET Developer, Bolivia

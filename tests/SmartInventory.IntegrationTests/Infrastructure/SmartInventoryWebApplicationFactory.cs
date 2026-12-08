@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Infrastructure.Data.Context;
 
 namespace SmartInventory.IntegrationTests.Infrastructure
@@ -75,7 +76,8 @@ namespace SmartInventory.IntegrationTests.Infrastructure
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:SmartInventoryDb"] = connectionString,
-                    ["ConnectionStrings:redis"] = redisConnectionString,
+                    ["ConnectionStrings:HangFireDb"] = connectionString,
+                    ["ConnectionStrings:Redis"] = redisConnectionString,
                     ["RateLimiting:AuthEndpoints:PermitLimit"] = "1000"
                 });
             });
