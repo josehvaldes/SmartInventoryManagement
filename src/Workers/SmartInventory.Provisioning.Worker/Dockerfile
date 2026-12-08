@@ -16,6 +16,7 @@ COPY ["src/Inventory/SmartInventory.Domain/SmartInventory.Domain.csproj", "src/I
 COPY ["src/Inventory/SmartInventory.Identity.Abstractions/SmartInventory.Identity.Abstractions.csproj", "src/Inventory/SmartInventory.Identity.Abstractions/"]
 COPY ["src/Inventory/SmartInventory.Identity.Infrastructure/SmartInventory.Identity.Infrastructure.csproj", "src/Inventory/SmartInventory.Identity.Infrastructure/"]
 COPY ["src/Provisioning/SmartInventory.Provisioning.Application/SmartInventory.Provisioning.Application.csproj", "src/Provisioning/SmartInventory.Provisioning.Application/"]
+COPY ["src/Provisioning/SmartInventory.Provisioning.Jobs/SmartInventory.Provisioning.Jobs.csproj", "src/Provisioning/SmartInventory.Provisioning.Jobs/"]
 RUN dotnet restore "./src/Workers/SmartInventory.Provisioning.Worker/SmartInventory.Provisioning.Worker.csproj"
 COPY . .
 WORKDIR "/src/Workers/SmartInventory.Provisioning.Worker"

@@ -20,6 +20,9 @@ COPY ["src/Inventory/SmartInventory.Domain/SmartInventory.Domain.csproj", "src/I
 COPY ["src/Inventory/SmartInventory.Infrastructure.AWS/SmartInventory.Infrastructure.AWS.csproj", "src/Inventory/SmartInventory.Infrastructure.AWS/"]
 COPY ["src/Inventory/SmartInventory.Infrastructure/SmartInventory.Infrastructure.csproj", "src/Inventory/SmartInventory.Infrastructure/"]
 COPY ["src/Inventory/SmartInventory.Observability/SmartInventory.Observability.csproj", "src/Inventory/SmartInventory.Observability/"]
+COPY ["src/Common/SmartInventory.Common/SmartInventory.Common.csproj", "src/Common/SmartInventory.Common/"]
+COPY ["src/Inventory/SmartInventory.Identity.Abstractions/SmartInventory.Identity.Abstractions.csproj", "src/Inventory/SmartInventory.Identity.Abstractions/"]
+COPY ["src/Inventory/SmartInventory.Identity.Infrastructure/SmartInventory.Identity.Infrastructure.csproj", "src/Inventory/SmartInventory.Identity.Infrastructure/"]
 RUN dotnet restore "./src/Inventory/SmartInventory.API/SmartInventory.API.csproj"
 COPY . .
 WORKDIR "/src/Inventory/SmartInventory.API"

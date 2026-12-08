@@ -22,6 +22,7 @@ COPY ["src/Provisioning/SmartInventory.Provisioning.Application/SmartInventory.P
 COPY ["src/Provisioning/SmartInventory.Provisioning.Contracts/SmartInventory.Provisioning.Contracts.csproj", "src/Provisioning/SmartInventory.Provisioning.Contracts/"]
 COPY ["src/Provisioning/SmartInventory.Provisioning.Infrastructure/SmartInventory.Provisioning.Infrastructure.csproj", "src/Provisioning/SmartInventory.Provisioning.Infrastructure/"]
 COPY ["src/Provisioning/SmartInventory.Provisioning.Observability/SmartInventory.Provisioning.Observability.csproj", "src/Provisioning/SmartInventory.Provisioning.Observability/"]
+COPY ["src/Provisioning/SmartInventory.Provisioning.Jobs/SmartInventory.Provisioning.Jobs.csproj", "src/Provisioning/SmartInventory.Provisioning.Jobs/"]
 RUN dotnet restore "./src/Provisioning/SmartInventory.Provisioning.API/SmartInventory.Provisioning.API.csproj"
 COPY . .
 WORKDIR "/src/Provisioning/SmartInventory.Provisioning.API"
