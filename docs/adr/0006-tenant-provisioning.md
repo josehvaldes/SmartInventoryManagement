@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Date
 
@@ -18,9 +18,9 @@ We need a way to administer tenants, invite their initial administrators and oth
 
 ## Decision
 
-### 1. Introduce a separate Provisioning API and SPA
+### 1. Introduce a separate Provisioning API, worker, and SPA 
 
-Create a dedicated Provisioning API and a small SPA for platform-level tenant administration. The API and SPA will be separate application hosts/boundaries from the Inventory API and its UI (if/when an inventory UI is built).
+Create a dedicated Provisioning API, a Provisioning Service Worker, and a small SPA for platform-level tenant administration. They will be separate application hosts/boundaries from the Inventory API and its UI (if/when an inventory UI is built).
 
 The Provisioning API will be responsible for platform and tenant-lifecycle operations, including:
 
@@ -31,6 +31,8 @@ The Provisioning API will be responsible for platform and tenant-lifecycle opera
 - Providing the administration UI with tenant, membership, invitation, and provisioning-operation information.
 
 The Inventory API remains responsible for inventory business capabilities and tenant-scoped access. It will not gain a platform-administrator role or tenantless-login exception to support provisioning.
+
+The Provisioning Service Worker runs tenant provisioning and membership jobs in the background. It is part of the Provisioning boundary and shares its ownership of tenant and membership lifecycle writes.
 
 ### 2. Use Microsoft Entra ID for Provisioning authentication
 
@@ -50,7 +52,7 @@ Reuse of shared code does not imply that the APIs must share controllers, endpoi
 
 The Provisioning API will persist tenant and membership lifecycle changes directly to the database through its own application/persistence configuration. It may share the existing database infrastructure initially, but logical ownership of writes will be explicit:
 
-- **Provisioning API:** `Tenant`, `TenantMembership`, invitations, and provisioning-operation state.
+- **Provisioning API and worker:** `Tenant`, `TenantMembership`, invitations, and provisioning-operation state.
 - **Inventory API:** inventory-domain entities and inventory business rules.
 
 The Inventory API may read membership/tenant data as required for tenant resolution and authorization, but tenant and membership lifecycle changes are owned by Provisioning.
@@ -62,6 +64,14 @@ No synchronous API-to-API calls are required for the initial implementation. On-
 Tenant creation will be treated as a provisioning workflow rather than only a `Tenant` insert. The workflow should be designed to be retryable and idempotent, and should record progress/failure so a partially completed operation is not silently treated as successful.
 
 The initial workflow is expected to cover tenant creation, default tenant data as needed, initial administrator invitation and membership setup, and a clear provisioning completion state. Detailed step orchestration, invitation acceptance, delivery mechanics, and retry strategy will be specified during implementation or in a follow-up decision if they require additional architectural choices.
+
+### 6. Background job execution
+
+Use Hangfire to execute provisioning jobs outside the request flow. The dedicated Provisioning Service Worker hosts a Hangfire server for the provisioning, notifications, and default queues. The API and worker must use the same Hangfire storage so the worker can consume jobs submitted by the API.
+
+The Provisioning API can also host an internal Hangfire server, controlled by `Hangfire:UseInternalServer` in its configuration. The checked-in `appsettings.json` sets this to `false`: deploy the worker to process background jobs in this mode. Set it to `true` to run a server in the API process; this server listens to the provisioning, cleanup, notifications, and default queues. If both servers run, they consume their shared queues concurrently. The standalone worker does not consume the cleanup queue, so any cleanup jobs require a server configured to process that queue.
+
+At least one appropriately configured server must be running for each queue with jobs to process. Job execution must preserve the workflow's idempotency, progress tracking, and failure handling requirements.
 
 ## Alternatives
 
@@ -93,13 +103,14 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 - Separates platform administration and tenant lifecycle responsibilities from inventory business capabilities.
 - Uses Entra ID for platform authentication rather than implementing a second local password system.
 - Provides a focused administration UI for tenant onboarding, invitations, memberships, and provisioning status.
+- Moves background job execution out of the API process when the dedicated worker is used, while allowing an internal server when needed.
 - Establishes explicit ownership of tenant and membership writes.
 - Preserves the monorepo and allows reuse of shared domain/infrastructure code.
 - Leaves room for independent deployment, API-to-API communication, and database separation later without requiring them now.
 
 ### Trade-offs
 
-- Adds another API host, SPA, configuration surface, and deployment unit to maintain.
+- Adds an API host, worker, SPA, configuration surfaces, and deployment units to maintain.
 - Requires separate authorization configuration and token audience validation for the Provisioning API.
 - Shared assemblies must be managed carefully so reuse does not create accidental coupling between API boundaries.
 - Provisioning writes directly to shared persistence, so the ownership rules and consistency invariants must be maintained.
@@ -109,6 +120,7 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 - **Platform access is overly broad:** restrict the Entra app role/group assignment and enforce platform-admin authorization on all provisioning endpoints.
 - **Token accepted by the wrong API:** configure and validate API-specific audiences/scopes; do not accept Inventory tokens as Provisioning tokens or vice versa.
 - **Partial provisioning or duplicate requests:** persist provisioning-operation state and use idempotent operations; expose failures and retry deliberately rather than activating incomplete tenants.
+- **Background jobs remain unprocessed:** monitor worker availability and job failures, and ensure the API and active servers share Hangfire storage and cover all required queues.
 - **Shared persistence coupling:** keep write ownership explicit and avoid allowing the Inventory API to mutate platform lifecycle records.
 - **Invitation identity mismatch or abuse:** use secure, expiring invitation tokens and validate invitation acceptance against the intended tenant/email and membership state; implementation details will be defined when the invitation flow is designed.
 
@@ -119,9 +131,9 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 - ADR 0004: Tenant resolution.
 - ADR 0005: Tenant isolation.
 
-
 ## Implementation Notes
-Tenant Request State machine
+
+### Tenant Request State machine
 
 ```text 
 stateDiagram-v2
