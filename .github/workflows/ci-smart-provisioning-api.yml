@@ -45,7 +45,7 @@ jobs:
       image-name: smartprovisioning-api
       solution: SmartInventory.Provisioning.slnx
       context: ./
-      dockerfile: src/Provisioning/SmartProvisioning.API/Dockerfile
+      dockerfile: src/Provisioning/SmartInventory.Provisioning.API/Dockerfile
       # Publish only on pushes to main, never on PRs
       publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit

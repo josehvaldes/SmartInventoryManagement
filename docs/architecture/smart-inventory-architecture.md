@@ -452,9 +452,11 @@ Each DbContext uses a marker interface to load only its relevant entity configur
 - `AuthDbContext` loads configurations implementing `IAuthConfiguration`
 
 **Migrations:**
-Separate migration folders under `Infrastructure/Migrations/`:
-- `Migrations/Auth/` — Auth schema changes
+Separate migration folders. 
+Under `SmartInventory.Infrastructure/`:
 - `Migrations/Inventory/` — Inventory schema changes
+Under `SmartInventory.Identity.Infrastructure`
+- `Migrations/Auth/` — Auth schema changes
 
 ---
 
