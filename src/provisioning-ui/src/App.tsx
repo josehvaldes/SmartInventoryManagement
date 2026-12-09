@@ -6,6 +6,7 @@ import { MsalAuthGate } from '@/features/login/components/MsalAuthGate';
 import { Homepage } from '@/features/dashboard/Homepage';
 import { WelcomePage } from '@/features/default/WelcomePage';
 import { RequestTenantForm } from '@/features/tenant-request';
+import { RequestedTenantRequestsPage } from '@/features/requested-tenant-requests';
 function App() {
   
   return (
@@ -19,6 +20,7 @@ function App() {
       <Route element={<MsalAuthGate><Outlet /></MsalAuthGate>}>
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Homepage />} />
+          <Route path="/requests" element={<RequestedTenantRequestsPage />} />
         </Route>
       </Route>
     </Routes>    
