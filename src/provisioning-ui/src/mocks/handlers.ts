@@ -20,7 +20,6 @@ export const handlers = [
         await simulateLatency('tenants');
         const response: TenantRequestResponse = {
             id: '1',
-            invitationCode: 'INVITE-1234',
             status: 'requested',
             links: [{
                 rel: 'self',

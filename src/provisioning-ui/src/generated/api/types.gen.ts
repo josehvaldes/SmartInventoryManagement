@@ -12,17 +12,59 @@ export type CreateTenantRequest = {
     phoneNumber?: string;
 };
 
+export type HttpValidationProblemDetails = {
+    type?: null | string;
+    title?: null | string;
+    status?: null | number;
+    detail?: null | string;
+    instance?: null | string;
+    errors?: {
+        [key: string]: Array<string>;
+    };
+};
+
 export type Link = {
     href: string;
     rel: string;
     method: string;
 };
 
+export type PagedResponseOfTenantRequestResponse = {
+    items: Array<TenantRequestResponse>;
+    totalCount: number;
+    pageNumber: number;
+    pageSize: number;
+    totalPages: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+};
+
+export type ProblemDetails = {
+    type?: null | string;
+    title?: null | string;
+    status?: null | number;
+    detail?: null | string;
+    instance?: null | string;
+};
+
 export type TenantRequestResponse = {
     id?: string;
-    invitationCode?: string;
+    tenantName?: string;
+    slug?: string;
+    ownerName?: string;
+    ownerEmail?: string;
+    phoneNumber?: string;
     status?: string;
+    createdAt?: string;
+    decidedBy?: null | string;
+    decidedAt?: null | string;
+    decisionReason?: null | string;
     links?: Array<Link>;
+};
+
+export type UpdateTenantRequestStatusRequest = {
+    status?: string;
+    reason?: null | string;
 };
 
 export type CreateTenantRequestData = {
@@ -57,21 +99,69 @@ export type GetApiV1TenantsResponses = {
 
 export type GetApiV1TenantsResponse = GetApiV1TenantsResponses[keyof GetApiV1TenantsResponses];
 
-export type GetApiV1TenantrequestsData = {
+export type GetTenantRequestsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        status?: string;
+        pageNumber?: number;
+        pageSize?: number;
+    };
     url: '/api/v1/tenantrequests';
 };
 
-export type GetApiV1TenantrequestsResponses = {
+export type GetTenantRequestsErrors = {
+    /**
+     * Unprocessable Entity
+     */
+    422: HttpValidationProblemDetails;
+};
+
+export type GetTenantRequestsError = GetTenantRequestsErrors[keyof GetTenantRequestsErrors];
+
+export type GetTenantRequestsResponses = {
     /**
      * OK
      */
-    200: string;
+    200: PagedResponseOfTenantRequestResponse;
 };
 
-export type GetApiV1TenantrequestsResponse = GetApiV1TenantrequestsResponses[keyof GetApiV1TenantrequestsResponses];
+export type GetTenantRequestsResponse = GetTenantRequestsResponses[keyof GetTenantRequestsResponses];
+
+export type UpdateTenantRequestStatusData = {
+    body: UpdateTenantRequestStatusRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/tenantrequests/{id}';
+};
+
+export type UpdateTenantRequestStatusErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: HttpValidationProblemDetails;
+};
+
+export type UpdateTenantRequestStatusError = UpdateTenantRequestStatusErrors[keyof UpdateTenantRequestStatusErrors];
+
+export type UpdateTenantRequestStatusResponses = {
+    /**
+     * OK
+     */
+    200: TenantRequestResponse;
+};
+
+export type UpdateTenantRequestStatusResponse = UpdateTenantRequestStatusResponses[keyof UpdateTenantRequestStatusResponses];
 
 export type GetData = {
     body?: never;

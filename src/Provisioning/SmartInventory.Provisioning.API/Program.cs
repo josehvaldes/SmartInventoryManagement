@@ -7,12 +7,15 @@ using SmartInventory.Provisioning.API;
 using SmartInventory.Provisioning.API.Configuration;
 using SmartInventory.Provisioning.API.Endpoints;
 using SmartInventory.Provisioning.API.Hangfire;
+using SmartInventory.Provisioning.API.Mappings;
 using SmartInventory.Provisioning.API.Middleware;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.Application;
 using SmartInventory.Provisioning.Infrastructure;
 using SmartInventory.Provisioning.Observability;
-using System.Reflection;
+
+
+MappingConfig.RegisterMappings();
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -34,9 +34,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             responseData.Should().NotBeNull();
             responseData!.Id.Should().NotBeEmpty();
             response.Headers.Location!.ToString().Should().Be($"/tenantrequest/{responseData.Id}");
-            // No invitation code until the request is accepted (Feature 0001).
-            responseData.InvitationCode.Should().BeEmpty();
             responseData.Status.Should().Be("Requested");
+            responseData.TenantName.Should().Be(request.TenantName);
 
             responseData.Links.Should().ContainSingle();
             var createLink = responseData.Links.Single();
@@ -63,7 +62,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             persistedRequest.TenantName.Should().Be(request.TenantName);
             persistedRequest.Slug.Should().Be(request.Slug);
             persistedRequest.PhoneNumber.Should().Be(request.PhoneNumber);
-            persistedRequest.InvitationCode.Should().Be(responseData.InvitationCode);
+            // No invitation code until the request is accepted (Feature 0001).
+            persistedRequest.InvitationCode.Should().BeEmpty();
             persistedRequest.Status.ToString().Should().Be(responseData.Status);
         }
 

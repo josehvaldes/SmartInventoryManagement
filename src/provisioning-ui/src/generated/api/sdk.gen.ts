@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateTenantRequestData, CreateTenantRequestResponses, GetApiV1TenantrequestsData, GetApiV1TenantrequestsResponses, GetApiV1TenantsData, GetApiV1TenantsResponses, GetData, GetHealthData, GetHealthResponses, GetResponses } from './types.gen';
+import type { CreateTenantRequestData, CreateTenantRequestResponses, GetApiV1TenantsData, GetApiV1TenantsResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,7 +29,16 @@ export const createTenantRequest = <ThrowOnError extends boolean = false>(option
 
 export const getApiV1Tenants = <ThrowOnError extends boolean = false>(options?: Options<GetApiV1TenantsData, ThrowOnError>): RequestResult<GetApiV1TenantsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiV1TenantsResponses, unknown, ThrowOnError>({ url: '/api/v1/tenants', ...options });
 
-export const getApiV1Tenantrequests = <ThrowOnError extends boolean = false>(options?: Options<GetApiV1TenantrequestsData, ThrowOnError>): RequestResult<GetApiV1TenantrequestsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiV1TenantrequestsResponses, unknown, ThrowOnError>({ url: '/api/v1/tenantrequests', ...options });
+export const getTenantRequests = <ThrowOnError extends boolean = false>(options?: Options<GetTenantRequestsData, ThrowOnError>): RequestResult<GetTenantRequestsResponses, GetTenantRequestsErrors, ThrowOnError> => (options?.client ?? client).get<GetTenantRequestsResponses, GetTenantRequestsErrors, ThrowOnError>({ url: '/api/v1/tenantrequests', ...options });
+
+export const updateTenantRequestStatus = <ThrowOnError extends boolean = false>(options: Options<UpdateTenantRequestStatusData, ThrowOnError>): RequestResult<UpdateTenantRequestStatusResponses, UpdateTenantRequestStatusErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTenantRequestStatusResponses, UpdateTenantRequestStatusErrors, ThrowOnError>({
+    url: '/api/v1/tenantrequests/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const get = <ThrowOnError extends boolean = false>(options?: Options<GetData, ThrowOnError>): RequestResult<GetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetResponses, unknown, ThrowOnError>({ url: '/', ...options });
 
