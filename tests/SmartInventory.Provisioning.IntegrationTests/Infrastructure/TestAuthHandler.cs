@@ -31,9 +31,10 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
 
             var claims = new[]
             {
-            new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
-            new Claim(ClaimTypes.Name, "Test User")
-        };
+                new Claim("oid", "11111111-1111-1111-1111-111111111111"),
+                new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
+                new Claim(ClaimTypes.Name, "Test User")
+            };
 
             var identity = new ClaimsIdentity(claims, SchemeName);
             var principal = new ClaimsPrincipal(identity);

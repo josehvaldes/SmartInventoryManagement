@@ -9,6 +9,7 @@ using OpenTelemetry.Trace;
 using SmartInventory.Provisioning.API.Services;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.API.Validators;
+using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Application.Common.Jobs;
 using SmartInventory.Provisioning.Observability;
 using System.Reflection;
@@ -37,6 +38,7 @@ namespace SmartInventory.Provisioning.API
             services.AddHttpContextAccessor();
 
             services.AddScoped<ILinkService, LinkService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
 
             services.AddHangfireServerDependencies(configuration);
 

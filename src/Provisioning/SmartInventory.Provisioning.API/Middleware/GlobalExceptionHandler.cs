@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 //using SmartInventory.Application.Common.Tenants;
+using SmartInventory.Domain.Exceptions;
 using SmartInventory.Provisioning.Application.Common.Exceptions;
 
 namespace SmartInventory.Provisioning.API.Middleware
@@ -15,6 +16,7 @@ namespace SmartInventory.Provisioning.API.Middleware
                 EntityNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
                 ValidationException => (StatusCodes.Status422UnprocessableEntity, "Validation Error"),
                 UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
+                InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "Invalid Status Transition"),
                 //TenantException tenantException => (tenantException.StatusCode, "Tenant Error"),
                 _ => (StatusCodes.Status500InternalServerError, "Server Error")
             };

@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using MediatR;
+using Mapster;
 using SmartInventory.Provisioning.API.Services;
 using SmartInventory.Provisioning.API.Validators;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.CreateTenantRequest;
@@ -31,13 +32,9 @@ namespace SmartInventory.Provisioning.API.Endpoints
 
                 var links = linkService.GetTenantRequestLinks(result.Id);
 
-                TenantRequestResponse response = new TenantRequestResponse
-                {
-                    Id = result.Id,
-                    InvitationCode = result.InvitationCode,
-                    Status = result.Status,
-                    Links = links
-                };
+                // No invitation code: the requester must not receive it (Feature 0001).
+                TenantRequestResponse response = result.Adapt<TenantRequestResponse>();
+                response.Links = links;
 
                 return TypedResults.Created($"/tenantrequest/{response.Id}", response);
             }).WithName("CreateTenantRequest");

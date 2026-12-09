@@ -1,17 +1,15 @@
-﻿using SmartInventory.Domain.Identity;
+﻿using Mapster;
+using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
 using SmartInventory.Provisioning.Application.Common.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
 
 namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.CreateTenantRequest
 {
-    public sealed class CreateTenantRequestCommandHandler(IAuthDbContext db) : ICommandHandler<CreateTenantRequestCommand, CreateTenantRequestResult>
+    public sealed class CreateTenantRequestCommandHandler(IAuthDbContext db) : ICommandHandler<CreateTenantRequestCommand, TenantRequestDto>
     {
-        public async Task<CreateTenantRequestResult> Handle(CreateTenantRequestCommand command, CancellationToken cancellationToken)
+        public Task<TenantRequestDto> Handle(CreateTenantRequestCommand command, CancellationToken cancellationToken)
         {
-
             var tenantRequest = TenantRequest.Create(
                 command.Name,
                 command.Slug,
@@ -21,7 +19,7 @@ namespace SmartInventory.Provisioning.Application.Features.TenantRequests.Comman
                 );
             db.TenantRequests.Add(tenantRequest);
 
-            return new CreateTenantRequestResult(tenantRequest.Id, tenantRequest.InvitationCode, tenantRequest.Status.ToString());
+            return Task.FromResult(tenantRequest.Adapt<TenantRequestDto>());
         }
     }
 }

@@ -47,6 +47,20 @@ namespace SmartInventory.Identity.Infrastructure.Data.Configurations
                 .IsRequired()
                 .HasMaxLength(256);
 
+            // Existing rows get the migration time as their creation date.
+            builder.Property(request => request.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            builder.Property(request => request.DecidedById)
+                .HasMaxLength(100);
+
+            builder.Property(request => request.DecidedBy)
+                .HasMaxLength(256);
+
+            builder.Property(request => request.DecisionReason)
+                .HasMaxLength(500);
+
             builder.HasIndex(request => request.Slug)
                 .HasDatabaseName("IX_TenantRequests_Slug");
         }
