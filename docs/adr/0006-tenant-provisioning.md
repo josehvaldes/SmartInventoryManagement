@@ -73,6 +73,18 @@ The Provisioning API can also host an internal Hangfire server, controlled by `H
 
 At least one appropriately configured server must be running for each queue with jobs to process. Job execution must preserve the workflow's idempotency, progress tracking, and failure handling requirements.
 
+### 7. Replace Quartz.NET with Hangfire for Inventory background jobs
+
+Hangfire becomes the single background-job framework for the solution, so the Inventory API no longer uses Quartz.NET. This supersedes the Quartz.NET references in ADR 0001 and ADR 0002 (see Superseded decisions).
+
+- `SmartInventory.Infrastructure` registers a Hangfire client with SQL Server storage from `ConnectionStrings:HangfireDb`, and the Inventory API hosts its own Hangfire server for the `inventory-jobs`, `notifications-jobs`, and `default` queues. The server is not started during build-time OpenAPI document generation.
+- `HangfireJobRegistrationService` registers the recurring jobs at startup: `LowStockCheckJob` (every 5 minutes, `inventory-jobs` queue; logic still pending) and `ExpiredRefreshTokenCleanupJob` (daily at 03:00, `default` queue).
+- The Hangfire dashboard is exposed at `/hangfire`, protected by `HangfireAuthorizationFilter`.
+
+## Superseded decisions
+
+- **ADR 0001 / ADR 0002 — Quartz.NET.** Both records describe Inventory background jobs as Quartz jobs, and ADR 0002's roadmap plans "Quartz job scoping" for M6. Section 7 replaces Quartz.NET with Hangfire. The tenant-awareness requirement still applies: Inventory jobs that read tenant-owned data must iterate tenants and set the tenant context per tenant.
+
 ## Alternatives
 
 ### Add platform-administrator endpoints to the Inventory API
@@ -126,8 +138,8 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 
 ## Related ADRs
 
-- ADR 0001: Startup decoupling / provisioning-runner foundations (reuse where applicable).
-- ADR 0002: Tenancy model.
+- ADR 0001: Startup decoupling / provisioning-runner foundations (reuse where applicable). Its Quartz.NET references are superseded by §7.
+- ADR 0002: Tenancy model. Its Quartz.NET job-scoping plan is superseded by §7.
 - ADR 0004: Tenant resolution.
 - ADR 0005: Tenant isolation.
 

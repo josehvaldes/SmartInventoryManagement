@@ -23,7 +23,7 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Frontend | React, TypeScript, Vite, Tailwind CSS, MSAL, TanStack Query |
 | Data | SQL Server, EF Core 10 (code-first migrations) |
 | Cache | Microsoft Garnet / Redis (`StackExchange.Redis`) |
-| Jobs | Quartz.NET (inventory), Hangfire with SQL Server storage (provisioning) |
+| Jobs | Hangfire with SQL Server storage (inventory and provisioning) |
 | Application | MediatR 12.5, FluentValidation 12, Mapster |
 | Cloud | AWS S3 (pre-signed uploads), AWS SNS, Polly resilience policies |
 | Security | Inventory JWT + refresh token cookie; Provisioning Microsoft Entra ID; rate limiting and CORS |
@@ -43,7 +43,7 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Tenant isolation and tenant-scoped inventory access | ✅ foundation implemented |
 | Provisioning: tenant request creation, API, worker and UI foundation | 🔲 in progress; tenant and request list endpoints are placeholders |
 | Tenant onboarding, invitations, membership management and provisioning operations | 🔲 workflow and administration features in progress |
-| Low-stock check job (Quartz) | 🔲 scaffolded, logic pending |
+| Low-stock check job (Hangfire recurring job) | 🔲 scaffolded, logic pending |
 | Stock transactions and alerts | 🔲 domain only |
 | Suppliers and purchase orders | 🔲 domain only |
 

@@ -12,7 +12,7 @@ namespace SmartInventory.Infrastructure.BackgroundJobs
     /// window (30 days past expiry). Keeping tokens until this window elapses allows the
     /// system to detect and respond to replay attacks even after the token has expired.
     /// </summary>
-    
+    [Queue("inventory-jobs")]
     public sealed class ExpiredRefreshTokenCleanupJob(
         IAuthDbContext db,
         ILogger<ExpiredRefreshTokenCleanupJob> logger,

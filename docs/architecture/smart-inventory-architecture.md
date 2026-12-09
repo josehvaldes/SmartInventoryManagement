@@ -161,7 +161,8 @@ SmartInventory/
 │   ├── SmartInventory.Infrastructure/
 │   │   ├── Auth/                   # JWT token generation
 │   │   │   └── JwtTokenService.cs
-│   │   ├── BackgroundJobs/         # Quartz.NET job implementations
+│   │   ├── BackgroundJobs/         # Hangfire job implementations
+│   │   │   ├── ExpiredRefreshTokenCleanupJob.cs
 │   │   │   └── LowStockCheckJob.cs
 │   │   ├── Data/
 │   │   │   ├── Context/            # SmartInventoryDbContext, AuthDbContext,
@@ -170,8 +171,8 @@ SmartInventory/
 │   │   │   ├── Cache/              # GarnetCacheService (ICacheService implementation)
 │   │   │   └── Repositories/       # (empty — direct DbContext access via interfaces)
 │   │   ├── Extensions/             # IServiceCollection extension methods
-│   │   │   ├── DBContextExtensions.cs
-│   │   │   └── QuartzExtensions.cs
+│   │   │   └── DBContextExtensions.cs
+│   │   ├── HostedServices/         # HangfireJobRegistrationService (recurring job schedules)
 │   │   ├── Settings/               # Strongly-typed configuration models
 │   │   │   └── JwtSettings.cs
 │   │   ├── Migrations/
@@ -683,9 +684,11 @@ Under `SmartInventory.Identity.Infrastructure`
 - Provisioning uses Entra ID authentication and a separate platform authorization boundary.
 - Shared identity persistence includes users and tenant membership data.
 
-### 6. Background Jobs (Quartz.NET)
+### 6. Background Jobs (Hangfire)
 
-- Inventory background jobs use Quartz.NET; provisioning uses the separately hosted Hangfire execution described above.
+- Hangfire replaced Quartz.NET for Inventory background jobs ([ADR 0006](../adr/0006-tenant-provisioning.md) §7), so both services use Hangfire with SQL Server storage (`ConnectionStrings:HangfireDb`).
+- The Inventory API hosts its own Hangfire server for the `inventory-jobs`, `notifications-jobs`, and `default` queues. `HangfireJobRegistrationService` registers the recurring jobs: `LowStockCheckJob` (every 5 minutes; logic pending) and `ExpiredRefreshTokenCleanupJob` (daily at 03:00). The dashboard is at `/hangfire`.
+- Provisioning uses the separately hosted Hangfire execution described above.
 
 ---
 
@@ -751,7 +754,6 @@ All API endpoints communicate via:
 - Database connection pooling
 
 ### Future Enhancements
-- Background job processing (Quartz.NET)
 - Read replicas for reporting
 - CQRS with separate read/write databases
 - Event sourcing for audit trail

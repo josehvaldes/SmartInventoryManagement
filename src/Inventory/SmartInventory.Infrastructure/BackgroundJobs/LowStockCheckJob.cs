@@ -19,8 +19,8 @@ namespace SmartInventory.Infrastructure.BackgroundJobs
             }
             catch (Exception ex)
             {
-                // Log but don't rethrow — Quartz will mark the trigger as failed if we throw,
-                // which can block future executions depending on the misfire policy.
+                // Log but don't rethrow — Hangfire would retry a failed job automatically,
+                // overlapping with the next 5-minute recurring run.
                 logger.LogError(ex, "LowStockCheckJob failed");
             }
         }

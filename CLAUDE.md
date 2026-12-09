@@ -71,7 +71,7 @@ Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server d
 ### Tenancy (ADRs 0002–0005): the part most likely to bite
 
 - Pool model: shared schema with a `TenantId` discriminator on entities implementing `ITenantEntity`.
-- **Resolution:** `TenantResolutionMiddleware` discovers the tenant before auth (subdomain first, request-header fallback). After auth, `TenantContextMiddleware` treats the JWT tenant claim as the source of truth, validated against a cached DB lookup. A request header must never override the token's tenant.
+- **Resolution:** pipeline order in `SmartInventory.API/Program.cs` is rate limiter → CORS → `UseAuthentication` → `UseAuthorization` → `TenantResolutionMiddleware` → `TenantContextMiddleware`, so tenant context is not available to authorization policies. `TenantResolutionMiddleware` runs on every request and is what serves unauthenticated calls (login, refresh): it reads the slug (subdomain first, request-header fallback), looks it up via `GetTenantBySlugQuery` (cached), and sets a resolved tenant id. `TenantContextMiddleware` skips anonymous endpoints; otherwise the JWT `tenantid`/`tenantrole` claims are the source of truth, validated on every request against an uncached `GetTenantMembershipsQuery` DB lookup. A slug that disagrees with the token's tenant is rejected (403); a request header must never override the token's tenant.
 - **Isolation is enforced in `SmartInventoryDbContext`, not in handlers:** a global query filter on every `ITenantEntity` that fails closed (no tenant → no rows), and `SaveChangesAsync` overwrites `TenantId` on insert and rejects cross-tenant modify/delete. Don't add manual `Where(x => x.TenantId == ...)` filters. Treat any `IgnoreQueryFilters()`, `ExecuteUpdate`, or `ExecuteDelete` on tenant entities as a security-sensitive change.
 - **Cache keys** must come from the injected `ICacheKeyFactory` (tenant-prefixed); there is no static key helper.
 - **S3 keys** are `tenants/{tenantId}/...`; `IFileStorageService` is a singleton and receives `ITenantContext` per call.
@@ -82,7 +82,7 @@ Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server d
 - Creating a tenant request raises a domain event; `TenantRequestCreatedEventHandler` enqueues `IProvisionTenantRequestJob` through `IJobScheduler`, implemented with Hangfire in `Provisioning.Infrastructure`. Job implementations live in `Provisioning.Jobs`; queue names are in `JobQueues`.
 - API and worker must share the same `ConnectionStrings:HangfireDb`. `Hangfire:UseInternalServer` is `false` by default, so the worker must be running for jobs to execute; only the API's internal server consumes the `cleanup` queue.
 - Provisioning workflows are expected to be idempotent and retryable, and to record progress/failure state (ADR 0006).
-- Inventory background jobs use Quartz.NET instead (`Infrastructure/BackgroundJobs`).
+- Inventory background jobs also use Hangfire (Quartz.NET was replaced, ADR 0006 §7). Unlike Provisioning, the Inventory API hosts its own Hangfire server (queues `inventory-jobs`, `notifications-jobs`, `default`); jobs live in `SmartInventory.Infrastructure/BackgroundJobs` and recurring schedules are registered in `HostedServices/HangfireJobRegistrationService`.
 
 ### Generated API contract (UI ↔ Provisioning API)
 

@@ -102,3 +102,8 @@ Defered to next ADR:
 ## Observability and tests
 Dismissed for now
 7. **Metrics.** Only `401` is counted. Add counters per tenant error code (`mismatch`, `inactive`, `access_denied`) to spot probing or misconfigured clients. Avoid tenant slug as a label (cardinality).
+
+## Caching changes after this ADR
+Superseded by ADR 0005:
+8. **Membership lookup is no longer cached.** ADR 0005 removed the cache from `GetTenantMembershipsQueryHandler`, so `TenantContextMiddleware` validates the membership against the database on every authenticated request. The 30 s membership cache in §3 and the related Consequences no longer apply: removed members, role changes and suspended tenants take effect on the next request, and each authenticated request costs one DB lookup instead of one cache lookup.
+9. **Slug-to-tenant TTL.** `GetTenantBySlugQueryHandler` caches a found tenant for 60 s and a not-found slug for 30 s, not the cache default of 300 s stated in the Trade-offs. A suspended tenant can still be resolved by slug for up to 60 s, but authenticated requests are blocked immediately by the uncached membership check.
