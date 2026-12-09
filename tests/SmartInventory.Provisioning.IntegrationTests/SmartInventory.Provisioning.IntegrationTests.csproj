@@ -8,6 +8,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenants.json" Link="Data\tenants.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_memberships.json" Link="Data\tenant_memberships.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_requests.json" Link="Data\tenant_requests.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\users.json" Link="Data\users.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Common\" />
   </ItemGroup>
 
@@ -35,6 +50,7 @@
     <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />
     <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Contracts\SmartInventory.Provisioning.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Infrastructure\SmartInventory.Provisioning.Infrastructure.csproj" />
+    <ProjectReference Include="..\SmartInventory.UnitTests.Common\SmartInventory.UnitTests.Common.csproj" />
   </ItemGroup>
 
 </Project>

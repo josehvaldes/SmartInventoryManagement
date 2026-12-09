@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SmartInventory.Identity.Infrastructure.Data.Context;
+using System.Net.Http.Headers;
 using Xunit;
 
 namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
@@ -22,6 +23,13 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
                 .Options;
             return new AuthDbContext(options);
         }
+
+        protected void AddDefaultAuthorizationHeader()
+        {
+            var token = "test-user";
+            Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
         public async ValueTask InitializeAsync() 
         {
             using var connection = new SqlConnection(fixture.ConnectionString);
