@@ -33,6 +33,8 @@
     <PackageReference Include="FluentAssertions" Version="7.2.2" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.5" />
+    <!-- Required for `dotnet test` (VSTest) to discover and run these tests, locally and in CI. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="NSubstitute" Version="6.2.0" />
     <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
