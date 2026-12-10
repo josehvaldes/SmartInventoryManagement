@@ -106,13 +106,13 @@ namespace SmartInventory.Provisioning.UnitTests.Jobs
         public async Task Should_NotSave_When_SendingFails()
         {
             _request.UpdateStatus(TenantRequestStatus.Invited, Admin);
-            _emailSender.SendAsync(default!, default).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("SMTP down")));
+            _emailSender.SendAsync(default!, TestContext.Current.CancellationToken).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("SMTP down")));
 
             var act = () => CreateJob().ExecuteAsync(_request.Id);
 
             // The job fails so Hangfire retries it; nothing was saved, so the retry creates a new invitation.
             await act.Should().ThrowAsync<InvalidOperationException>();
-            await _db.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+            await _db.DidNotReceiveWithAnyArgs().SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         private InviteTenantRequestJob CreateJob() => new(
