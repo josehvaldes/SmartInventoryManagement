@@ -1,5 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import {
+    type AcceptTenantInvitationRequest,
+    type AcceptTenantInvitationResponse,
     type PagedResponseOfTenantRequestResponse,
     type TenantRequestResponse,
     type UpdateTenantRequestStatusRequest,
@@ -46,6 +48,12 @@ function seedTenantRequests(): TenantRequestResponse[] {
     ];
 }
 
+// Invitation codes with a fixed outcome; any other non-empty code is accepted.
+export const EXPIRED_INVITATION_CODE = 'expired-code';
+export const REVOKED_INVITATION_CODE = 'revoked-code';
+export const UNKNOWN_INVITATION_CODE = 'unknown-code';
+export const ACCEPTED_TENANT_REQUEST_ID = '44444444-4444-4444-4444-444444444444';
+
 // In-memory state for the mocked admin endpoints; reset on every page load.
 const tenantRequests = seedTenantRequests();
 
@@ -62,6 +70,28 @@ export const handlers = [
             }]
         };
         return HttpResponse.json(response, { status: 200 });
+    }),
+
+    http.post('*/api/v1/public/acceptinvitation', async ({ request }) => {
+        await simulateLatency('tenantRequests');
+        const { code } = await request.json() as AcceptTenantInvitationRequest;
+        const problem = (status: number, title: string, detail: string) =>
+            HttpResponse.json({ status, title, detail }, { status });
+
+        if (!code?.trim()) {
+            return problem(422, 'Validation Error', 'Invitation code is required.');
+        }
+        if (code === EXPIRED_INVITATION_CODE) {
+            return problem(410, 'Invitation Expired', 'The invitation has expired.');
+        }
+        if (code === REVOKED_INVITATION_CODE) {
+            return problem(409, 'Invitation Revoked', 'The invitation has been revoked.');
+        }
+        if (code === UNKNOWN_INVITATION_CODE) {
+            return problem(404, 'Not Found', 'The invitation was not found.');
+        }
+        const response: AcceptTenantInvitationResponse = { tenantRequestId: ACCEPTED_TENANT_REQUEST_ID, status: 'Provisioning' };
+        return HttpResponse.json(response);
     }),
 
     http.get('*/api/v1/tenantrequests', async ({ request }) => {
