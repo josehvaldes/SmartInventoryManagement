@@ -11,6 +11,9 @@
     <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenants.json" Link="Data\tenants.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_invitations.json" Link="Data\tenant_invitations.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\seeds\SmartInventory.Seeds\Data\tenant_memberships.json" Link="Data\tenant_memberships.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
