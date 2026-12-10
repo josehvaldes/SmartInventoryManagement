@@ -22,7 +22,8 @@ namespace SmartInventory.Provisioning.Worker
             //services.AddHostedService<Worker>();
             services.AddHangfireClient(config);
             services.AddHangfireServerHost();
-            services.AddScoped<IProvisionTenantRequestJob, ProvisionTenantRequestJob>();
+            // Job implementations, their dependencies and the TenantInvitation settings.
+            services.AddProvisioningJobs(config);
 
             services.AddOpenTelemetryDependencies(config);
             services.AddOpenPrometheusDependencies(config);

@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Application\SmartInventory.Provisioning.Application.csproj" />
     <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Contracts\SmartInventory.Provisioning.Contracts.csproj" />
     <ProjectReference Include="..\SmartInventory.UnitTests.Common\SmartInventory.UnitTests.Common.csproj" />
+    <ProjectReference Include="..\..\src\Provisioning\SmartInventory.Provisioning.Jobs\SmartInventory.Provisioning.Jobs.csproj" />
   </ItemGroup>
 
 </Project>
