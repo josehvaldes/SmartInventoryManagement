@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateTenantRequestData, CreateTenantRequestResponses, GetApiV1TenantsData, GetApiV1TenantsResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
+import type { AcceptTenantInvitationData, AcceptTenantInvitationErrors, AcceptTenantInvitationResponses, CreateTenantRequestData, CreateTenantRequestResponses, GetApiV1TenantsData, GetApiV1TenantsResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,6 +20,15 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 export const createTenantRequest = <ThrowOnError extends boolean = false>(options: Options<CreateTenantRequestData, ThrowOnError>): RequestResult<CreateTenantRequestResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateTenantRequestResponses, unknown, ThrowOnError>({
     url: '/api/v1/public/tenantrequest',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const acceptTenantInvitation = <ThrowOnError extends boolean = false>(options: Options<AcceptTenantInvitationData, ThrowOnError>): RequestResult<AcceptTenantInvitationResponses, AcceptTenantInvitationErrors, ThrowOnError> => (options.client ?? client).post<AcceptTenantInvitationResponses, AcceptTenantInvitationErrors, ThrowOnError>({
+    url: '/api/v1/public/acceptinvitation',
     ...options,
     headers: {
         'Content-Type': 'application/json',
