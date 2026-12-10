@@ -10,7 +10,6 @@
         public string OwnerEmail { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
-        public string InvitationCode { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public string? DecidedById { get; set; }

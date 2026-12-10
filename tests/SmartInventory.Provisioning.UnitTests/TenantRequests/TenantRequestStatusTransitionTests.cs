@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Events;
 using SmartInventory.Domain.Exceptions;
@@ -73,24 +73,25 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
         }
 
         [Fact]
-        public void Should_HaveNoInvitationCode_When_RequestIsCreated()
+        public void Should_HaveNoInvitation_When_RequestIsCreated()
         {
             var request = CreateRequest();
 
             request.Status.Should().Be(TenantRequestStatus.Requested);
-            request.InvitationCode.Should().BeEmpty();
+            request.Invitation.Should().BeNull();
             request.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
             request.DecidedAt.Should().BeNull();
         }
 
         [Fact]
-        public void Should_GenerateInvitationCodeAndRecordDecision_When_Accepted()
+        public void Should_RecordDecisionWithoutCreatingInvitation_When_Accepted()
         {
             var request = CreateRequest();
 
             request.UpdateStatus(TenantRequestStatus.Invited, Admin);
 
-            request.InvitationCode.Should().NotBeNullOrEmpty();
+            // The invitation is created later by the invitation job (Feature 0002).
+            request.Invitation.Should().BeNull();
             request.DecidedById.Should().Be(Admin.Id);
             request.DecidedBy.Should().Be(Admin.Name);
             request.DecidedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
@@ -118,11 +119,11 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             request.DomainEvents.Should().ContainSingle()
                 .Which.Should().BeOfType<TenantRequestInvitedEvent>()
                 .Which.TenantRequest.Should().Match<TenantRequest>(r =>
-                    r.Id == request.Id && r.Status == TenantRequestStatus.Invited && r.InvitationCode == request.InvitationCode);
+                    r.Id == request.Id && r.Status == TenantRequestStatus.Invited);
         }
 
         [Fact]
-        public void Should_RecordDecisionWithoutInvitationCode_When_Rejected()
+        public void Should_RecordDecisionWithoutInvitation_When_Rejected()
         {
             var request = CreateRequest();
             request.ClearDomainEvents();
@@ -134,7 +135,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             request.DecidedById.Should().Be(Admin.Id);
             request.DecidedBy.Should().Be(Admin.Name);
             request.DecidedAt.Should().NotBeNull();
-            request.InvitationCode.Should().BeEmpty();
+            request.Invitation.Should().BeNull();
             request.DomainEvents.Should().BeEmpty();
         }
 

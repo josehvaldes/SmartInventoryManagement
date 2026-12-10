@@ -43,10 +43,6 @@ namespace SmartInventory.Identity.Infrastructure.Data.Configurations
             builder.Property(request => request.ErrorMessage)
                 .IsRequired();
 
-            builder.Property(request => request.InvitationCode)
-                .IsRequired()
-                .HasMaxLength(256);
-
             // Existing rows get the migration time as their creation date.
             builder.Property(request => request.CreatedAt)
                 .IsRequired()

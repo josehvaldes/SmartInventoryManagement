@@ -31,10 +31,10 @@ namespace SmartInventory.Domain.Identity
 
         public string ErrorMessage { get; private set; } = string.Empty;
 
-        // Empty until the request is accepted (Requested -> Invited).
-        public string InvitationCode { get; private set; } = string.Empty;
-
         public DateTime CreatedAt { get; private set; }
+
+        // Null until the invitation job creates it, after the request is accepted (Feature 0002).
+        public TenantInvitation? Invitation { get; private set; }
 
         // Decision audit: set when an administrator accepts or rejects the request.
         public string? DecidedById { get; private set; }
@@ -94,10 +94,71 @@ namespace SmartInventory.Domain.Identity
             }
         }
 
+        /// <summary>
+        /// Creates the owner's invitation. A request has at most one invitation, and only an
+        /// <see cref="TenantRequestStatus.Invited"/> request can get one.
+        /// </summary>
+        /// <exception cref="InvalidInvitationStateException">The request is not Invited or already has an invitation.</exception>
+        public TenantInvitation CreateInvitation(string invitationCodeHash, DateTime utcNow, TimeSpan timeToLive)
+        {
+            if (Status != TenantRequestStatus.Invited)
+            {
+                throw new InvalidInvitationStateException(Id, $"Tenant request {Id} is {Status}; only an Invited request can get an invitation.");
+            }
+            if (Invitation is not null)
+            {
+                throw new InvalidInvitationStateException(Id, $"Tenant request {Id} already has an invitation.");
+            }
+
+            Invitation = TenantInvitation.Create(Id, invitationCodeHash, utcNow, timeToLive);
+            return Invitation;
+        }
+
+        /// <summary>
+        /// Accepts the owner's invitation. Idempotent: accepting again returns <see cref="InvitationAcceptanceResult.AlreadyAccepted"/>.
+        /// An expired invitation moves the request to <see cref="TenantRequestStatus.Expired"/> (lazy expiration)
+        /// and returns <see cref="InvitationAcceptanceResult.Expired"/> instead of throwing, so the change is saved.
+        /// </summary>
+        /// <exception cref="InvalidInvitationStateException">The request has no invitation.</exception>
+        /// <exception cref="InvalidStatusTransitionException">The request is in a status that cannot accept an invitation.</exception>
+        public InvitationAcceptanceResult AcceptInvitation(DateTime utcNow)
+        {
+            if (Invitation is null)
+            {
+                throw new InvalidInvitationStateException(Id, $"Tenant request {Id} has no invitation.");
+            }
+
+            if (Invitation.IsAccepted &&
+                Status is TenantRequestStatus.Provisioning or TenantRequestStatus.Completed)
+            {
+                return InvitationAcceptanceResult.AlreadyAccepted;
+            }
+
+            if (Status == TenantRequestStatus.Expired)
+            {
+                return InvitationAcceptanceResult.Expired;
+            }
+
+            if (Invitation.IsRevoked)
+            {
+                return InvitationAcceptanceResult.Revoked;
+            }
+
+            if (Invitation.IsExpired(utcNow))
+            {
+                UpdateStatus(TenantRequestStatus.Expired);
+                return InvitationAcceptanceResult.Expired;
+            }
+
+            // Status first: it throws on an invalid transition before the invitation is touched.
+            UpdateStatus(TenantRequestStatus.Provisioning);
+            Invitation.Accept(utcNow);
+            return InvitationAcceptanceResult.Accepted;
+        }
+
         private void Accept(TenantRequestDecider? decider, string? reason)
         {
             RecordDecision(decider, reason);
-            InvitationCode = GenerateInvitationCode();
             Status = TenantRequestStatus.Invited;
             _domainEvents.Add(new TenantRequestInvitedEvent(Clone()));
         }
@@ -137,18 +198,12 @@ namespace SmartInventory.Domain.Identity
                 PhoneNumber = this.PhoneNumber,
                 Status = this.Status,
                 ErrorMessage = this.ErrorMessage,
-                InvitationCode = this.InvitationCode,
                 CreatedAt = this.CreatedAt,
                 DecidedById = this.DecidedById,
                 DecidedBy = this.DecidedBy,
                 DecidedAt = this.DecidedAt,
                 DecisionReason = this.DecisionReason
             };
-        }
-
-        private static string GenerateInvitationCode()
-        {
-            return Guid.NewGuid().ToString("N").ToUpper();
         }
     }
 }

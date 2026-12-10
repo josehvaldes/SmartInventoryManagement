@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Mapster;
 using SmartInventory.Provisioning.API.Mappings;
 using SmartInventory.Provisioning.Application.Common.Models;
@@ -32,7 +32,6 @@ namespace SmartInventory.Provisioning.UnitTests.Mappings
             var response = dto.Adapt<TenantRequestResponse>();
 
             response.Should().BeEquivalentTo(dto, options => options
-                .Excluding(d => d.InvitationCode)
                 .Excluding(d => d.ErrorMessage)
                 .Excluding(d => d.DecidedById));
             response.Links.Should().BeEmpty();
@@ -64,7 +63,6 @@ namespace SmartInventory.Provisioning.UnitTests.Mappings
             OwnerEmail = "john@test.com",
             PhoneNumber = "1234567890",
             Status = "Rejected",
-            InvitationCode = string.Empty,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
             DecidedById = "admin-oid",
             DecidedBy = "admin@contoso.com",

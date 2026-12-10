@@ -61,14 +61,9 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             saved.DecidedBy.Should().Be("Test User");
             saved.DecidedAt.Should().NotBeNull();
             saved.DecisionReason.Should().Be(expectedReason);
-            if (expectedStatus == "Invited")
-            {
-                saved.InvitationCode.Should().NotBeNullOrEmpty();
-            }
-            else
-            {
-                saved.InvitationCode.Should().BeEmpty();
-            }
+            // The invitation is created later by the invitation job, never by the PATCH (Feature 0002).
+            (await context.TenantInvitations.AnyAsync(x => x.TenantRequestId == tenantRequest.Id, CancellationToken.None))
+                .Should().BeFalse();
         }
 
         [Theory]
@@ -164,7 +159,6 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             saved.DecidedBy.Should().Be(original.DecidedBy);
             saved.DecidedAt.Should().Be(original.DecidedAt);
             saved.DecisionReason.Should().Be(original.DecisionReason);
-            saved.InvitationCode.Should().Be(original.InvitationCode);
         }
     }
 }

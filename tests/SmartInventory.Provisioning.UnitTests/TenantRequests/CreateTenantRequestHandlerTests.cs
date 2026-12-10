@@ -27,8 +27,6 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             var handler = new CreateTenantRequestCommandHandler(_db);
             var result = await handler.Handle(request, CancellationToken.None);
             result.Id.Should().NotBeEmpty();
-            // The invitation code is generated only when the request is accepted (Feature 0001).
-            result.InvitationCode.Should().BeEmpty();
         }
 
     }
