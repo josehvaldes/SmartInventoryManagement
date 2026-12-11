@@ -62,8 +62,6 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
             persistedRequest.TenantName.Should().Be(request.TenantName);
             persistedRequest.Slug.Should().Be(request.Slug);
             persistedRequest.PhoneNumber.Should().Be(request.PhoneNumber);
-            // No invitation code until the request is accepted (Feature 0001).
-            persistedRequest.InvitationCode.Should().BeEmpty();
             persistedRequest.Status.ToString().Should().Be(responseData.Status);
         }
 

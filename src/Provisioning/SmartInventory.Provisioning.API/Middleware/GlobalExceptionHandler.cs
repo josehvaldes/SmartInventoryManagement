@@ -17,6 +17,7 @@ namespace SmartInventory.Provisioning.API.Middleware
                 ValidationException => (StatusCodes.Status422UnprocessableEntity, "Validation Error"),
                 UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
                 InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "Invalid Status Transition"),
+                InvalidInvitationStateException => (StatusCodes.Status409Conflict, "Invalid Invitation State"),
                 //TenantException tenantException => (tenantException.StatusCode, "Tenant Error"),
                 _ => (StatusCodes.Status500InternalServerError, "Server Error")
             };

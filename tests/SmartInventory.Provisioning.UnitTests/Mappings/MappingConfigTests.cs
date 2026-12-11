@@ -1,7 +1,9 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Mapster;
 using SmartInventory.Provisioning.API.Mappings;
 using SmartInventory.Provisioning.Application.Common.Models;
+using SmartInventory.Domain.Enums;
+using SmartInventory.Provisioning.Application.Features.TenantInvitations.DTO;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
 using SmartInventory.Provisioning.Contracts;
 using SmartInventory.Provisioning.Contracts.Responses;
@@ -32,10 +34,25 @@ namespace SmartInventory.Provisioning.UnitTests.Mappings
             var response = dto.Adapt<TenantRequestResponse>();
 
             response.Should().BeEquivalentTo(dto, options => options
-                .Excluding(d => d.InvitationCode)
                 .Excluding(d => d.ErrorMessage)
                 .Excluding(d => d.DecidedById));
             response.Links.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void Should_MapRequestIdAndStatus_When_MappingAcceptInvitationResult()
+        {
+            var dto = new AcceptTenantInvitationResultDto
+            {
+                TenantRequestId = Guid.NewGuid(),
+                Status = "Provisioning",
+                Result = InvitationAcceptanceResult.Accepted
+            };
+
+            var response = dto.Adapt<AcceptTenantInvitationResponse>();
+
+            response.TenantRequestId.Should().Be(dto.TenantRequestId);
+            response.Status.Should().Be("Provisioning");
         }
 
         [Fact]
@@ -64,7 +81,6 @@ namespace SmartInventory.Provisioning.UnitTests.Mappings
             OwnerEmail = "john@test.com",
             PhoneNumber = "1234567890",
             Status = "Rejected",
-            InvitationCode = string.Empty,
             CreatedAt = DateTime.UtcNow.AddDays(-1),
             DecidedById = "admin-oid",
             DecidedBy = "admin@contoso.com",

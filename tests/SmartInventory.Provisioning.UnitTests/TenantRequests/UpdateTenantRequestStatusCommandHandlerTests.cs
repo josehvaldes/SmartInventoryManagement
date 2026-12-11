@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using NSubstitute;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Exceptions;
@@ -40,7 +40,8 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             result.Status.Should().Be("Invited");
             result.DecidedById.Should().Be("admin-oid");
             result.DecidedBy.Should().Be("admin@contoso.com");
-            _request.InvitationCode.Should().NotBeEmpty();
+            // The invitation is created later by the invitation job (Feature 0002).
+            _request.Invitation.Should().BeNull();
             await _cache.Received(1).RemoveAsync("tenantrequest-key");
         }
 

@@ -1,0 +1,11 @@
+# Tenant Invitation Template
+
+Welcome {{OwnerName}}, 
+
+Your {{TenantName}} subscription is under construction. Please click the link below to activate your account and complete the setup process:
+{{ActivationUrl}}
+
+this link will expire on
+{{ExpiresAt}}
+
+{{PoliciesAndConditions}}

@@ -4,6 +4,15 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AcceptTenantInvitationRequest = {
+    code?: string;
+};
+
+export type AcceptTenantInvitationResponse = {
+    tenantRequestId?: string;
+    status?: string;
+};
+
 export type CreateTenantRequest = {
     ownerName?: string;
     ownerEmail?: string;
@@ -82,6 +91,43 @@ export type CreateTenantRequestResponses = {
 };
 
 export type CreateTenantRequestResponse = CreateTenantRequestResponses[keyof CreateTenantRequestResponses];
+
+export type AcceptTenantInvitationData = {
+    body: AcceptTenantInvitationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/acceptinvitation';
+};
+
+export type AcceptTenantInvitationErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Gone
+     */
+    410: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: HttpValidationProblemDetails;
+};
+
+export type AcceptTenantInvitationError = AcceptTenantInvitationErrors[keyof AcceptTenantInvitationErrors];
+
+export type AcceptTenantInvitationResponses = {
+    /**
+     * OK
+     */
+    200: AcceptTenantInvitationResponse;
+};
+
+export type AcceptTenantInvitationResponse2 = AcceptTenantInvitationResponses[keyof AcceptTenantInvitationResponses];
 
 export type GetApiV1TenantsData = {
     body?: never;
