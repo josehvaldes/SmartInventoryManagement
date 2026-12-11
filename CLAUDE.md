@@ -7,19 +7,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Don't add integration tests unless you are told to do so (from `AGENTS.MD`).
 - Architecture decisions live in `docs/adr/` (template: `0000-template.md`). Read the relevant ADR before touching tenancy, auth, or provisioning code; a change that alters one of those decisions needs an ADR update or a new ADR.
 - Feature work happens on `features/NNNN-<name>` branches, and commit messages are prefixed with the feature number (e.g. `0006 Fix ...`).
+- Fixes a feature needs but that are not part of it (a vulnerable package, test infrastructure) go in their own commit on the feature branch, still prefixed with the feature number.
+- Before committing changes you did not write, read their diff; leftover debugging code is a stop-and-ask.
 
 ### Feature workflow
 
-- Feature specs live in `docs/features/NNNN-<name>.md` (template: `0000-template.md`); `docs/features/roadmap.md` lists them in order. Read the feature doc before starting.
-- Implement in the slices the doc defines (usually domain → API → UI), one commit per slice. Anything left under the doc's "Open questions" is a stop-and-ask, not a guess.
-- Definition of done for every feature:
+- Feature specs live in `docs/features/NNNN-<name>.md` (template: `0000-template.md`); `docs/features/roadmap.md` lists them in order. Edit a feature doc only when told to.
+- The procedure (read the spec, branch, slices, verify, report) is the `/feature NNNN` skill in `.claude/skills/feature/`. Slices are committed one by one without approval stops; the developer then reviews, writes the integration tests and asks for the PR.
+- Unit tests are mandatory with every slice. Existing integration tests must keep passing, but new ones are the developer's (see "Don't add integration tests" above).
+- Definition of done for every feature (`./scripts/verify.ps1` checks all of it, see Commands; run it before the last commit of each slice and before opening a PR, and it must end with `All steps that ran passed.`):
   - All three solutions build: `SmartInventory.Domain` is shared, so a Provisioning change can break `SmartInventoryManagement.slnx`.
   - `tests/SmartInventory.UnitTests` and `tests/SmartInventory.Provisioning.UnitTests` pass.
+  - The existing integration tests (`SmartInventory.IntegrationTests`, `SmartInventory.Provisioning.IntegrationTests`) pass; they need Docker.
   - After a Provisioning endpoint or contract change: build the API, run `npm run generate:contracts`, and commit the OpenAPI JSON with the generated client.
   - In `src/provisioning-ui`: `npm run build` passes and `npm run lint` is run. Fix lint errors; list warnings for the user to review instead of fixing them. `src/generated/**` and `src/components/ui/**` (shadcn) are out of lint scope (already in the ESLint `globalIgnores`).
   - Playwright tests pass.
 
 ## Commands
+
+Verify everything (the definition of done) with one script. It builds the three solutions, runs unit and integration tests, checks that the generated UI client matches the OpenAPI JSON, then runs UI lint, UI build and Playwright. It prints a summary table and exits 1 if a step fails.
+
+```powershell
+./scripts/verify.ps1                                # everything: needs Docker and the Playwright browser
+./scripts/verify.ps1 -SkipIntegration -SkipE2E      # quick loop while working (no Docker)
+./scripts/verify.ps1 -Configuration Release -FailFast   # same configuration as CI, stop at the first failure
+```
+
+It fails a test step that runs zero tests (a project without `Microsoft.NET.Test.Sdk` is skipped silently by `dotnet test`), and reverts files whose only change is line endings (the OpenAPI JSON after a build, the generated client after `generate:contracts`). Lint warnings are reported, not failed.
+
+Running the apps locally: `.claude/launch.json` defines `provisioning-ui` (Vite, port 5173, mocks on through `.env`), `provisioning-api` (port 5174, `http` launch profile) and `provisioning-worker` (Hangfire worker; port 8080 is its Prometheus metrics endpoint). Start them with the browser pane's `preview_start`. The API and the worker need SQL Server and Redis running locally:
+
+```powershell
+docker compose -f scripts/docker/docker-compose-sqlserver.yml up -d
+docker compose -f scripts/docker/docker-compose-garnet.yml up -d    # Garnet, Redis-compatible
+```
+
+To run the UI against the real API instead of mocks, set `VITE_ENABLE_MOCKS=false`.
 
 There are three solution files (`.slnx`); pick the one that covers what you changed:
 
@@ -81,6 +104,7 @@ Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server d
 - **No repositories or unit-of-work classes.** Handlers use `IApplicationDbContext` / `IAuthDbContext` directly. Don't introduce a repository layer.
 - **CQRS-lite with MediatR:** each feature folder in `Application/Features/<Feature>/` holds `Commands/`, `Queries/`, and `DTO/`; each operation has its Command/Query, Handler, and Validator side by side, implementing `ICommand`/`IQuery` and `ICommandHandler`/`IQueryHandler`.
 - **Pipeline behaviors** (`Application/Common/Behaviors`): Logging → Validation (FluentValidation, throws `ValidationException`) → UnitOfWork (calls `SaveChangesAsync` on the Inventory and Auth contexts). Handlers generally shouldn't save themselves.
+- **UnitOfWork saves only when the handler returns normally.** A handler that must save a state change and still report a failure (e.g. an invitation opened after it expired: the request becomes `Expired`, the caller gets 410) returns a result value and lets the endpoint map it; throwing would discard the change.
 - **Validation happens twice, on purpose:** API-layer validators validate the HTTP request models in `*.Contracts`, and Application-layer validators validate commands.
 - **Mapping:** Mapster maps Contracts ↔ Application DTOs in the API layer. Both APIs register their rules in `Mappings/MappingConfig.cs`, called from `Program.cs`. Keep DTO property names matching the entity and contract so they map by convention; the Provisioning unit tests compile the whole Mapster configuration.
 - **Status lifecycles live in the domain entity:** private setters, a table of allowed transitions, and one public `UpdateStatus` that dispatches to a private method per transition (see `TenantRequest`). Handlers hold no transition rules. Invalid transitions throw a domain exception that `GlobalExceptionHandler` maps to 409.
@@ -98,6 +122,7 @@ Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server d
 ### Provisioning flow and background jobs
 
 - Creating a tenant request raises a domain event; `TenantRequestCreatedEventHandler` enqueues `IProvisionTenantRequestJob` through `IJobScheduler`, implemented with Hangfire in `Provisioning.Infrastructure`. Job implementations live in `Provisioning.Jobs`; queue names are in `JobQueues`.
+- **Domain events are published after the save:** `AuthDbContext.SaveChangesAsync` calls `base.SaveChangesAsync` first, then publishes the events. An event handler's entity changes are never saved, so handlers only enqueue jobs (which then see committed data).
 - API and worker must share the same `ConnectionStrings:HangfireDb`. `Hangfire:UseInternalServer` is `false` by default, so the worker must be running for jobs to execute; only the API's internal server consumes the `cleanup` queue.
 - Provisioning workflows are expected to be idempotent and retryable, and to record progress/failure state (ADR 0006).
 - Inventory background jobs also use Hangfire (Quartz.NET was replaced, ADR 0006 §7). Unlike Provisioning, the Inventory API hosts its own Hangfire server (queues `inventory-jobs`, `notifications-jobs`, `default`); jobs live in `SmartInventory.Infrastructure/BackgroundJobs` and recurring schedules are registered in `HostedServices/HangfireJobRegistrationService`.
@@ -109,8 +134,14 @@ Building the Provisioning API writes `src/Provisioning/SmartInventory.Provisioni
 Provisioning endpoint conventions:
 
 - Admin endpoints are minimal APIs under `/api/v1/...`.
+- There is no fallback authorization policy in the Provisioning API: an endpoint without `.RequireAuthorization()` is anonymous. Admin endpoints call `.RequireAuthorization()`; public endpoints go in `PublicEndpoints.cs` under `/api/v1/public/...` and call `.AllowAnonymous()` so the intent is explicit.
 - A simple status change is `PATCH /resources/{id}` with `{ "status": ... }`; more complex workflow steps use custom methods or a status sub-resource. The API validator limits which statuses each caller may set.
 - Declare GET query parameters as plain lambda parameters with defaults, not `[AsParameters]` classes, so the generated client gets optional camelCase parameters.
+
+### Conventions
+
+- **Secrets and one-time codes** (invitation codes, tokens): generate them with `RandomNumberGenerator` (Base64Url) and store only their hash (`Provisioning.Application/Common/Security`). Never log them or put them in exception messages.
+- **EF Core, child entities with a preset key:** when you add a child entity whose Guid key is already set, call `DbSet.Add` explicitly. Because keys have `HasDefaultValueSql`, change detection on the parent's navigation treats a set key as an existing row (Modified, not Added): the save issues an `UPDATE` that matches nothing and fails with `DbUpdateConcurrencyException`.
 
 ### Auth defaults
 
