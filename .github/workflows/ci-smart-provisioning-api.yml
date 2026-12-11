@@ -30,8 +30,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-api-${{ github.ref }}
-  # Never cancel a running publish on main
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
