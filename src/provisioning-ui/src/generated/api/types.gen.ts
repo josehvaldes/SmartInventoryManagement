@@ -129,22 +129,6 @@ export type AcceptTenantInvitationResponses = {
 
 export type AcceptTenantInvitationResponse2 = AcceptTenantInvitationResponses[keyof AcceptTenantInvitationResponses];
 
-export type GetApiV1TenantsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/tenants';
-};
-
-export type GetApiV1TenantsResponses = {
-    /**
-     * OK
-     */
-    200: string;
-};
-
-export type GetApiV1TenantsResponse = GetApiV1TenantsResponses[keyof GetApiV1TenantsResponses];
-
 export type GetTenantRequestsData = {
     body?: never;
     path?: never;

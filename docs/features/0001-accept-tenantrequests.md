@@ -68,8 +68,7 @@ Follow the shape of a rich entity: private setters, guarded transitions, one dom
 
    Add one Auth migration (`AuthDbContext`) for the four columns. `ErrorMessage` stays for provisioning failures.
 7. **Events.**
-   - Add `TenantRequestInvitedEvent` (same pattern as `TenantRequestCreatedEvent`). Its handler in `Provisioning.Application/Common/EventHandlers` only logs for now; Feature 0002 will enqueue the invitation job from it.
-   - Keep `TenantRequestCreatedEventHandler` as the reference example of how events work. **Cleanup note:** it currently enqueues `ProvisionTenantRequestJob` on every new request, before any operator decision, which contradicts ADR 0006. It is left as is in this feature and will be removed or replaced later. Add a `// TODO` comment in the handler that points to this note.
+   - Add `TenantRequestInvitedEvent` (an `IDomainEvent` that carries a copy of the request). Its handler in `Provisioning.Application/Common/EventHandlers` only logs for now; Feature 0002 will enqueue the invitation job from it.
 
 ### 2. Application: current user
 
@@ -120,7 +119,7 @@ Follow the conventions of the existing endpoints, contracts and validators. Use 
 ## Implementation slices
 Implement in this order. Each slice ends with everything building and its tests passing.
 
-1. **Domain:** transition table, `UpdateStatus`, `InvalidStatusTransitionException`, private setters, invitation code moved, decision audit properties + migration, `TenantRequestInvitedEvent` + logging handler, TODO note in `TenantRequestCreatedEventHandler`.
+1. **Domain:** transition table, `UpdateStatus`, `InvalidStatusTransitionException`, private setters, invitation code moved, decision audit properties + migration, `TenantRequestInvitedEvent` + logging handler.
 2. **API:** `ICurrentUserService`, `GET /tenantrequests`, `PATCH /tenantrequests/{id}`, 409 mapping, `InvitationCode` removed from the public create response, contracts regenerated.
 3. **UI:** route, page, action popup, hooks, API functions, mocks.
 
@@ -161,3 +160,6 @@ Basic coverage, no more:
 ## Related ADRs or Features
 - ADR 0006 Tenant provisioning (tenant request state machine)
 - Feature 0002 Invite tenant owner (to be written): the invitation job triggered by `TenantRequestInvitedEvent`
+
+## Known Gaps Notes
+- `ProvisionTenantRequestJob`, `TenantRequestCreatedEvent` and `TenantRequestCreatedEventHandler` were removed from the code, since no job should run when a tenant request is created (ADR 0006). The `IProvisionTenantRequestJob` interface is kept for future development.

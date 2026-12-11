@@ -59,7 +59,6 @@ namespace SmartInventory.Domain.Identity
                 Status = TenantRequestStatus.Requested,
                 CreatedAt = DateTime.UtcNow
             };
-            tenantRequest._domainEvents.Add(new TenantRequestCreatedEvent(tenantRequest.Clone()));
             return tenantRequest;
         }
 
