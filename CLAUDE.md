@@ -121,7 +121,7 @@ Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server d
 
 ### Provisioning flow and background jobs
 
-- Creating a tenant request raises a domain event; `TenantRequestCreatedEventHandler` enqueues `IProvisionTenantRequestJob` through `IJobScheduler`, implemented with Hangfire in `Provisioning.Infrastructure`. Job implementations live in `Provisioning.Jobs`; queue names are in `JobQueues`.
+- Creating a tenant request raises no event and queues no job. When an operator accepts it (status `Requested` → `Invited`), the entity raises `TenantRequestInvitedEvent`; `TenantRequestInvitedEventHandler` enqueues `IInviteTenantRequestJob` through `IJobScheduler`, implemented with Hangfire in `Provisioning.Infrastructure`. Job implementations live in `Provisioning.Jobs`; queue names are in `JobQueues`. `IProvisionTenantRequestJob` is kept as an interface for the future provisioning step and has no implementation yet.
 - **Domain events are published after the save:** `AuthDbContext.SaveChangesAsync` calls `base.SaveChangesAsync` first, then publishes the events. An event handler's entity changes are never saved, so handlers only enqueue jobs (which then see committed data).
 - API and worker must share the same `ConnectionStrings:HangfireDb`. `Hangfire:UseInternalServer` is `false` by default, so the worker must be running for jobs to execute; only the API's internal server consumes the `cleanup` queue.
 - Provisioning workflows are expected to be idempotent and retryable, and to record progress/failure state (ADR 0006).
@@ -134,7 +134,7 @@ Building the Provisioning API writes `src/Provisioning/SmartInventory.Provisioni
 Provisioning endpoint conventions:
 
 - Admin endpoints are minimal APIs under `/api/v1/...`.
-- There is no fallback authorization policy in the Provisioning API: an endpoint without `.RequireAuthorization()` is anonymous. Admin endpoints call `.RequireAuthorization()`; public endpoints go in `PublicEndpoints.cs` under `/api/v1/public/...` and call `.AllowAnonymous()` so the intent is explicit.
+- A fallback authorization policy (`AddAuthorizationConfiguration` in the API's `DependencyInjection.cs`) requires an authenticated user on every mapped endpoint, including `/healthz`, `/metrics` and OpenAPI. Public endpoints go in `PublicEndpoints.cs` under `/api/v1/public/...` and must call `.AllowAnonymous()`. The Hangfire dashboard is middleware, not an endpoint, and is protected by its own `HangfireAuthorizationFilter`.
 - A simple status change is `PATCH /resources/{id}` with `{ "status": ... }`; more complex workflow steps use custom methods or a status sub-resource. The API validator limits which statuses each caller may set.
 - Declare GET query parameters as plain lambda parameters with defaults, not `[AsParameters]` classes, so the generated client gets optional camelCase parameters.
 
@@ -145,10 +145,10 @@ Provisioning endpoint conventions:
 
 ### Auth defaults
 
-Endpoints require authentication and a valid tenant membership unless marked `[AllowAnonymous]` / `.AllowAnonymous()`. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
+- **Inventory API:** endpoints require authentication and a valid tenant membership unless marked `[AllowAnonymous]`. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
+- **Provisioning API:** the fallback policy requires an authenticated Entra user everywhere unless the endpoint calls `.AllowAnonymous()`. Only `/` and the `/api/v1/public/...` endpoints are anonymous; `/health`, `/healthz`, `/metrics` and OpenAPI require auth. There is no tenant membership check.
 
 ## Known gaps
 
-- `GET /tenants` in the Provisioning API is a placeholder, and the platform-admin authorization policy from ADR 0006 is not yet implemented.
-- `TenantRequestCreatedEventHandler` still enqueues `ProvisionTenantRequestJob` when a request is created, before any operator decision. It is kept as the reference example of domain events and will be cleaned up later (see `docs/features/0001-accept-tenantrequests.md`).
+- The platform-admin authorization policy from ADR 0006 is not yet implemented.
 - `@tanstack/react-query` is installed but not wired up (no `QueryClientProvider`); the UI loads data with plain hooks.
