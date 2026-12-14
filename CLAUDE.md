@@ -150,5 +150,4 @@ Provisioning endpoint conventions:
 
 ## Known gaps
 
-- The platform-admin authorization policy from ADR 0006 is not yet implemented.
-- `@tanstack/react-query` is installed but not wired up (no `QueryClientProvider`); the UI loads data with plain hooks.
+Known gaps and technical debt live only in `docs/KNOWN_ISSUES.md`. Read it before working on an affected area, add new gaps there (other documents link to it instead of repeating an item), and remove an item in the commit that fixes it.
