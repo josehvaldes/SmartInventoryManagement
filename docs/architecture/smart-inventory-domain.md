@@ -81,7 +81,7 @@ These types live in the `Identity` namespace. Their presence does not imply that
 ### TenantRequest
 
 - Properties: `Id`, `OwnerName`, `OwnerEmail`, `TenantName`, `Slug`, `PhoneNumber`, `Status`, `ErrorMessage`, and `InvitationCode`.
-- `Status` defaults to `Requested`. `Create(name, slug, ownerName, ownerEmail, phoneNumber)` generates an ID and an uppercase GUID-based invitation code, initializes the request, and adds a `TenantRequestCreatedEvent` containing a copy of the request.
+- `Status` defaults to `Requested`. `Create(name, slug, ownerName, ownerEmail, phoneNumber)` generates an ID and initializes the request; it raises no domain event. The transition to `Invited` adds a `TenantRequestInvitedEvent` containing a copy of the request.
 - The properties are mutable; the class does not enforce state transitions or invitation expiration.
 
 ### ProvisioningOperation
@@ -124,11 +124,11 @@ Values below are the numeric values declared in the domain project; their declar
 | --- | --- | --- |
 | `StockLevelChangedEvent` | `ProductId`, `WarehouseId`, `OldQuantity`, `NewQuantity`, `ChangeReason`, `OccurredAt` | Yes |
 | `StockTransactionCreatedEvent` | `TransactionId`, `TransactionType`, `ProductId`, `WarehouseId`, `Quantity`, `Price`, `CreatedAt` | Yes |
-| `TenantRequestCreatedEvent` | `TenantRequest` | Yes |
+| `TenantRequestInvitedEvent` | `TenantRequest` | Yes |
 | `ProductReorderPointReachedEvent` | `ProductId`, `WarehouseId`, `CurrentQuantity`, `TotalQuantity`, `ReorderPoint`, `ReorderQuantity`, `OccurredAt` | No |
 | `PurchaseOrderReceivedEvent` | `PurchaseOrderId`, `OrderNumber`, `SupplierId`, `WarehouseId`, `TotalItems`, `TotalValue`, `ReceivedAt` | No |
 
-`Stock.RemoveStock(...)` records `StockLevelChangedEvent`, and `TenantRequest.Create(...)` records `TenantRequestCreatedEvent`. The project does not define the subscribers previously described in this document.
+`Stock.RemoveStock(...)` records `StockLevelChangedEvent`, and `TenantRequest.UpdateStatus(...)` records `TenantRequestInvitedEvent` on the `Requested` → `Invited` transition (handled in Provisioning by `TenantRequestInvitedEventHandler`). The project does not define the subscribers previously described in this document.
 
 ## Domain Exceptions
 

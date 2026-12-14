@@ -17,9 +17,6 @@ namespace SmartInventory.Provisioning.API.Endpoints
 
         public static void MapTenantsEndpoints(this IEndpointRouteBuilder app)
         {
-            // Map tenant-related endpoints here
-            app.MapGet("/tenants", () => "List of tenants").RequireAuthorization();
-
             // Query string: status (optional, defaults to Requested), pageNumber, pageSize.
             app.MapGet("/tenantrequests", async (
                 IMediator mediator,

@@ -41,7 +41,7 @@ namespace SmartInventory.Provisioning.API.Endpoints
                 response.Links = links;
 
                 return TypedResults.Created($"/tenantrequest/{response.Id}", response);
-            }).WithName("CreateTenantRequest");
+            }).WithName("CreateTenantRequest").AllowAnonymous();
 
             // Feature 0002: the invitation email links to the provisioning UI, which posts the code here.
             // Anonymous: the tenant owner is not an Entra user. The code itself is the credential.

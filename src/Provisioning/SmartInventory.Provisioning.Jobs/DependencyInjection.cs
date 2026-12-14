@@ -23,7 +23,6 @@ namespace SmartInventory.Provisioning.Jobs
             services.AddSingleton<IEmailGenerator>(_ => new BasicEmailGenerator(BasicEmailGenerator.DefaultTemplatesDirectory));
             services.AddSingleton<IEmailSender, FakeEmailSender>();
 
-            services.AddScoped<IProvisionTenantRequestJob, ProvisionTenantRequestJob>();
             services.AddScoped<IInviteTenantRequestJob, InviteTenantRequestJob>();
 
             return services;

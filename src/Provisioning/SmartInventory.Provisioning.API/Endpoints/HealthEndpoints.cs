@@ -5,9 +5,9 @@
 
         public static void MapHealthEndpoints(this IEndpointRouteBuilder app) 
         {
-            app.MapGet("/", () =>"Server is running");
-            app.MapHealthChecks("/healthz");
-            app.MapGet("/health", () => "Healthy").RequireAuthorization();
+            app.MapGet("/", () =>"Server is running").RequireAuthorization();
+            app.MapHealthChecks("/healthz").RequireAuthorization();
+            app.MapGet("/health", () => "Healthy").AllowAnonymous();
 
             app.MapOpenApi();// add openapi/v1.json route
         }

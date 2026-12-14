@@ -42,7 +42,18 @@ namespace SmartInventory.Provisioning.API
 
             services.AddHangfireServerDependencies(configuration);
 
-            
+            services.AddAuthorizationConfiguration(configuration);
+
+            return services;
+        }
+
+        public static IServiceCollection AddAuthorizationConfiguration(this IServiceCollection services, IConfiguration config)
+        {
+            services.AddAuthorizationBuilder()
+                .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .Build());
+
             return services;
         }
 
