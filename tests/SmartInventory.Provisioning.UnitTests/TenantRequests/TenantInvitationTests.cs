@@ -107,5 +107,18 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
                 .Which.EntityId.Should().Be(invitation.Id);
             invitation.IsAccepted.Should().BeFalse();
         }
+
+        [Fact]
+        public void Should_Throw_When_AcceptingRevokedInvitation()
+        {
+            var invitation = TenantInvitation.Create(Guid.NewGuid(), CodeHash, Now, SevenDays);
+            invitation.MarkAsRevoked(Now);
+
+            var act = () => invitation.Accept(Now.AddDays(1));
+
+            act.Should().Throw<InvalidInvitationStateException>()
+                .Which.EntityId.Should().Be(invitation.Id);
+            invitation.IsAccepted.Should().BeFalse();
+        }
     }
 }

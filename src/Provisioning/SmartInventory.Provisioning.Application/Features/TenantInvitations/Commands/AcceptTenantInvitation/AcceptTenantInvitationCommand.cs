@@ -6,5 +6,5 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.Com
     /// <summary>
     /// The tenant owner accepts the invitation with the raw code from the invitation email (Feature 0002).
     /// </summary>
-    public sealed record AcceptTenantInvitationCommand(string Code) : ICommand<AcceptTenantInvitationResultDto>;
+    public sealed record AcceptTenantInvitationCommand(string Code) : ICommand<AcceptTenantInvitationResultDto>, ISensitiveRequest;
 }
