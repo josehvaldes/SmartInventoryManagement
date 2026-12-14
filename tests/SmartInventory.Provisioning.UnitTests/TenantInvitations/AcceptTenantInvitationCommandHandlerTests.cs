@@ -9,6 +9,7 @@ using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Application.Common.Security;
 using SmartInventory.Provisioning.Application.Features.TenantInvitations.Commands.AcceptTenantInvitation;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
+using SmartInventory.Provisioning.UnitTests.TenantRequests;
 using SmartInventory.UnitTests.Common;
 using Xunit;
 
@@ -72,6 +73,18 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             result.Status.Should().Be("Expired");
             _request.Status.Should().Be(TenantRequestStatus.Expired);
             await _cache.Received(1).RemoveAsync("tenantrequest-key");
+        }
+
+        [Fact]
+        public async Task Should_ReturnRevokedWithoutThrowing_When_InvitationIsRevoked()
+        {
+            _request.Invitation!.MarkAsRevoked(CreatedAt);
+
+            var result = await Handle(Code);
+
+            result.Result.Should().Be(InvitationAcceptanceResult.Revoked);
+            result.Status.Should().Be("Invited");
+            _request.Status.Should().Be(TenantRequestStatus.Invited);
         }
 
         [Fact]

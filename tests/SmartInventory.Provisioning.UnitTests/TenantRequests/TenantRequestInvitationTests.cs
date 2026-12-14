@@ -112,6 +112,21 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             request.Status.Should().Be(TenantRequestStatus.Expired);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(8)] // Also past the expiration date: revoked wins over expired.
+        public void Should_ReturnRevokedWithoutChanges_When_InvitationIsRevoked(int daysLater)
+        {
+            var request = CreateRequestWithInvitation();
+            request.Invitation!.MarkAsRevoked(Now);
+
+            var result = request.AcceptInvitation(Now.AddDays(daysLater));
+
+            result.Should().Be(InvitationAcceptanceResult.Revoked);
+            request.Status.Should().Be(TenantRequestStatus.Invited);
+            request.Invitation!.IsAccepted.Should().BeFalse();
+        }
+
         [Fact]
         public void Should_Throw_When_AcceptingRequestWithoutInvitation()
         {
