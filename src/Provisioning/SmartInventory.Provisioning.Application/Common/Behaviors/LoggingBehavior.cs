@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
+using SmartInventory.Provisioning.Application.Common.Interfaces;
 using System.Diagnostics;
 
 namespace SmartInventory.Provisioning.Application.Common.Behaviors
@@ -13,7 +14,14 @@ namespace SmartInventory.Provisioning.Application.Common.Behaviors
         {
             var requestName = typeof(TRequest).Name;
 
-            logger.LogInformation("Handling request: {RequestName} with content: {@Request}", requestName, request);
+            if (request is ISensitiveRequest)
+            {
+                logger.LogInformation("Handling sensitive request: {RequestName}", requestName);
+            }
+            else
+            {
+                logger.LogInformation("Handling request: {RequestName} with content: {@Request}", requestName, request);
+            }
 
             var stopwatch = Stopwatch.StartNew();
             try
@@ -21,7 +29,8 @@ namespace SmartInventory.Provisioning.Application.Common.Behaviors
                 var response = await next();
                 stopwatch.Stop();
 
-                logger.LogInformation("Handled {RequestName} in {ElapsedMs}ms", requestName, stopwatch.ElapsedMilliseconds);
+                if (request is not ISensitiveRequest)
+                    logger.LogInformation("Handled {RequestName} in {ElapsedMs}ms", requestName, stopwatch.ElapsedMilliseconds);
 
                 return response;
             }
