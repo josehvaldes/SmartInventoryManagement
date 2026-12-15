@@ -1,0 +1,5 @@
+{
+  "CanAccessHangfire": ["hangfire.access"],
+  "CanManageInvitations": ["invitations.manage"],
+  "CanReviewTenantRequest": ["tenant-requests.review"]
+}

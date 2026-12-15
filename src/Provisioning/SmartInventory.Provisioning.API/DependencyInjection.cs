@@ -6,6 +6,7 @@ using Microsoft.Identity.Web;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using SmartInventory.Provisioning.API.Authorization;
 using SmartInventory.Provisioning.API.Services;
 using SmartInventory.Provisioning.API.Settings;
 using SmartInventory.Provisioning.API.Validators;
@@ -43,16 +44,23 @@ namespace SmartInventory.Provisioning.API
             services.AddHangfireServerDependencies(configuration);
 
             services.AddAuthorizationConfiguration(configuration);
+            // Loaded here, not on first use, so an invalid file stops the startup.
+            services.AddSingleton(FeatureMapping.Load(FeatureMapping.DefaultPath));
 
             return services;
         }
 
         public static IServiceCollection AddAuthorizationConfiguration(this IServiceCollection services, IConfiguration config)
         {
-            services.AddAuthorizationBuilder()
+            var builder = services.AddAuthorizationBuilder()
                 .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
                     .Build());
+
+            foreach (var (policyName, roles) in ProvisioningPolicies.RolesByPolicy)
+            {
+                builder.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireRole(roles));
+            }
 
             return services;
         }

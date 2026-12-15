@@ -76,6 +76,18 @@ export type UpdateTenantRequestStatusRequest = {
     reason?: null | string;
 };
 
+export type WhoAmIResponse = {
+    user?: WhoAmIuser;
+    roles?: Array<string>;
+    capabilities?: Array<string>;
+};
+
+export type WhoAmIuser = {
+    id?: null | string;
+    displayName?: null | string;
+    email?: null | string;
+};
+
 export type CreateTenantRequestData = {
     body: CreateTenantRequest;
     path?: never;
@@ -142,6 +154,14 @@ export type GetTenantRequestsData = {
 
 export type GetTenantRequestsErrors = {
     /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unprocessable Entity
      */
     422: HttpValidationProblemDetails;
@@ -169,6 +189,14 @@ export type UpdateTenantRequestStatusData = {
 
 export type UpdateTenantRequestStatusErrors = {
     /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Not Found
      */
     404: ProblemDetails;
@@ -192,6 +220,33 @@ export type UpdateTenantRequestStatusResponses = {
 };
 
 export type UpdateTenantRequestStatusResponse = UpdateTenantRequestStatusResponses[keyof UpdateTenantRequestStatusResponses];
+
+export type GetWhoAmIData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/whoami';
+};
+
+export type GetWhoAmIErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+};
+
+export type GetWhoAmIResponses = {
+    /**
+     * OK
+     */
+    200: WhoAmIResponse;
+};
+
+export type GetWhoAmIResponse = GetWhoAmIResponses[keyof GetWhoAmIResponses];
 
 export type GetData = {
     body?: never;

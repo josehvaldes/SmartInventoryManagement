@@ -8,7 +8,8 @@ namespace SmartInventory.Provisioning.Observability
         public static void AddPrometheusMapping(this WebApplication app)
         {
             app.UseHttpMetrics();
-            app.MapMetrics();
+            // Public so Prometheus can scrape it without a token; restrict it at network level when deployed.
+            app.MapMetrics().AllowAnonymous();
 
             // Accessing AppMetrics here ensures all custom metrics are registered
             // with the Prometheus registry on startup, before the first scrape.
