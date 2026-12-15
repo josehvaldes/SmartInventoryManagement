@@ -1,7 +1,7 @@
 # Feature 0003 Implement authorization policies
 
 ## Status: 
-Proposed 
+Accepted 
 
 ## Date: 2026-12-14
 

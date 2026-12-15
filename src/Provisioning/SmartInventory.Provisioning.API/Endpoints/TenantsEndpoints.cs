@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using SmartInventory.Domain.Enums;
 using Mapster;
+using SmartInventory.Provisioning.API.Authorization;
 using SmartInventory.Provisioning.API.Validators;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.UpdateTenantRequestStatus;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.Queries;
@@ -31,8 +32,10 @@ namespace SmartInventory.Provisioning.API.Endpoints
             })
             .WithName("GetTenantRequests")
             .Produces<PagedResponse<TenantRequestResponse>>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
-            .RequireAuthorization();
+            .RequireAuthorization(ProvisioningPolicies.CanManageInvitations);
 
             app.MapPatch("/tenantrequests/{id:guid}", async (
                 Guid id,
@@ -54,10 +57,12 @@ namespace SmartInventory.Provisioning.API.Endpoints
             })
             .WithName("UpdateTenantRequestStatus")
             .Produces<TenantRequestResponse>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
-            .RequireAuthorization();
+            .RequireAuthorization(ProvisioningPolicies.CanReviewTenantRequest);
         }
     }
 }

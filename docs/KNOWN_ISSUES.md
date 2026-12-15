@@ -6,14 +6,9 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-022`
+Next free ID: `KI-024`
 
 ## Provisioning
-
-### KI-001 The platform-admin authorization policy is not implemented
-Source: [ADR 0006](adr/0006-tenant-provisioning.md)
-
-ADR 0006 requires a dedicated role or policy (for example, `PlatformAdmin`) on the provisioning endpoints. They only require an authenticated Entra user.
 
 ### KI-002 Enqueuing the invitation job can fail after the request is accepted
 Source: [feature 0002](features/0002-invite-tenant-owner.md)
@@ -39,6 +34,17 @@ Expiration is lazy: a request becomes `Expired` only when someone opens the link
 Source: [feature 0002](features/0002-invite-tenant-owner.md)
 
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
+
+### KI-022 The Provisioning `/metrics` endpoint is public
+Source: [feature 0003](features/0003-implement-authorization-policies.md)
+
+It allows anonymous requests so Prometheus can scrape it without a token. Anyone who can reach the API can read the metrics, so a deployed environment must restrict the path at network level. Nothing in the repository does it yet.
+
+### KI-023 The Provisioning Hangfire dashboard cannot be opened from a browser
+Source: [feature 0003](features/0003-implement-authorization-policies.md)
+
+The dashboard requires the `CanAccessHangfire` policy, but the API accepts only bearer tokens and a browser does not send one when it opens `/hangfire`. The answer is `401` whatever the role. A later feature needs an interactive sign-in for that path, such as Entra ID with a cookie.
+
 
 ## Provisioning UI
 
@@ -99,12 +105,12 @@ Source: `src/Inventory/SmartInventory.API/Controllers/V1`
 
 `Product.UpdateDetails` and `GetStockByProductIdQuery` exist but nothing calls them from the API. Warehouses have no update operation at any layer.
 
+### KI-018 Any authenticated user can open the Inventory Hangfire dashboard
+Source: `src/Inventory/SmartInventory.API` (`HangfireAuthorizationFilter.cs`)
+
+The filter checks only that the user is authenticated. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, it also shows the Provisioning jobs, which bypasses the `CanAccessHangfire` policy of the Provisioning dashboard. It needs a platform-level role, which the Inventory API does not have (ADR 0006).
+
 ## Inventory and Provisioning
-
-### KI-018 Any authenticated user can open the Hangfire dashboards
-Source: `HangfireAuthorizationFilter.cs` in both APIs
-
-The filters check only that the user is authenticated. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, the Inventory dashboard also shows the Provisioning jobs. It needs a platform-level role, so decide it together with KI-001.
 
 ### KI-019 Unexpected errors return the exception message to the client
 Source: `GlobalExceptionHandler.cs` in both APIs

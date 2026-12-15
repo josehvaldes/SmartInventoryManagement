@@ -43,7 +43,8 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Stock: reduce stock | ✅ no concurrency control or transaction record yet |
 | Stock: query by product | 🔲 query written, no endpoint |
 | Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
-| Auth: role-based authorization (Inventory roles, Provisioning platform admin) | 🔲 pending; any authenticated tenant member (Inventory) or Entra user (Provisioning) is allowed |
+| Auth: Provisioning role-based authorization with Entra app roles (API and UI) | ✅ |
+| Auth: Inventory role-based authorization | 🔲 pending; any authenticated tenant member is allowed |
 | Tenant isolation and tenant-scoped inventory access | ✅ |
 | Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
 | Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |
@@ -154,7 +155,17 @@ npm ci
 npm run dev
 ```
 
-The API defaults to `http://localhost:5174` and the UI to `http://localhost:5173` in their development configurations. The administration endpoints accept any authenticated Entra user: the platform-admin policy described in [ADR 0006](docs/adr/0006-tenant-provisioning.md) is not implemented yet. The invitation email is not sent; the worker logs it, including the activation link.
+The API defaults to `http://localhost:5174` and the UI to `http://localhost:5173` in their development configurations. The invitation email is not sent; the worker logs it, including the activation link.
+
+The administration endpoints need an Entra **app role**. Define these roles on the **API's** app registration (not the UI's) with exactly these values, and assign them to the operators in the enterprise application:
+
+| Role | Access |
+|---|---|
+| `PlatformAdmin` | Everything, including `/health` and `/healthz` |
+| `PlatformOperator` | Hangfire dashboard; lists the tenant requests |
+| `InvitationApprover` | Lists the tenant requests and accepts or rejects them |
+
+Assign the roles before deploying: an operator without one only sees a "no access" message. A role change takes effect with the next access token (sign out and in again). `/metrics` is public, so restrict it at network level in a deployed environment.
 
 ## Docker Image
 

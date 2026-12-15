@@ -36,7 +36,13 @@ The Provisioning Service Worker runs tenant provisioning and membership jobs in 
 
 ### 2. Use Microsoft Entra ID for Provisioning authentication
 
-Microsoft Entra ID will be the identity provider for the Provisioning API. Platform administrators will authenticate through Entra ID; the Provisioning API will authorize platform administration using a dedicated role/policy (for example, `PlatformAdmin`) assigned to appropriately restricted identities or groups.
+Microsoft Entra ID will be the identity provider for the Provisioning API. Platform administrators will authenticate through Entra ID; the Provisioning API will authorize platform administration using dedicated app roles assigned to appropriately restricted identities or groups. The API maps the roles to policies, and every administration endpoint and the Hangfire dashboard requires one (feature 0003):
+
+- `PlatformAdmin`: all the provisioning endpoints.
+- `PlatformOperator`: the Hangfire dashboard and read access to tenant requests.
+- `InvitationApprover`: lists tenant requests and accepts or rejects them.
+
+The Prometheus endpoint (`/metrics`) is an exception: it is public so it can be scraped without a token, and it must be restricted at network level.
 
 This does not replace or modify the Inventory API's current custom JWT authentication flow as part of this ADR. The two APIs will validate tokens for their own intended audiences and enforce their own authorization policies. Sharing an identity provider does not mean sharing an authorization boundary.
 
@@ -129,7 +135,7 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 
 ### Risks and mitigations
 
-- **Platform access is overly broad:** restrict the Entra app role/group assignment and enforce platform-admin authorization on all provisioning endpoints.
+- **Platform access is overly broad:** restrict the Entra app role/group assignment, give operators the narrowest role (`PlatformOperator` or `InvitationApprover` rather than `PlatformAdmin`), and require a role-based policy on all administration endpoints. `/metrics` is the public exception (see section 2).
 - **Token accepted by the wrong API:** configure and validate API-specific audiences/scopes; do not accept Inventory tokens as Provisioning tokens or vice versa.
 - **Partial provisioning or duplicate requests:** persist provisioning-operation state and use idempotent operations; expose failures and retry deliberately rather than activating incomplete tenants.
 - **Background jobs remain unprocessed:** monitor worker availability and job failures, and ensure the API and active servers share Hangfire storage and cover all required queues.

@@ -26,8 +26,15 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
 
         protected void AddDefaultAuthorizationHeader()
         {
-            var token = "test-user";
-            Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", TestAuthHandler.DefaultToken);
+        }
+
+        /// <summary>Authenticates as the test user with exactly these roles; none means authenticated without any role.</summary>
+        protected void AddAuthorizationHeaderWithRoles(params string[] roles)
+        {
+            Client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", TestAuthHandler.TokenWithRoles(roles));
         }
 
         public async ValueTask InitializeAsync() 

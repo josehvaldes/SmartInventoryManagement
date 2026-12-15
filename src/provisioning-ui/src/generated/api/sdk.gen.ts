@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTenantInvitationData, AcceptTenantInvitationErrors, AcceptTenantInvitationResponses, CreateTenantRequestData, CreateTenantRequestResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
+import type { AcceptTenantInvitationData, AcceptTenantInvitationErrors, AcceptTenantInvitationResponses, CreateTenantRequestData, CreateTenantRequestResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, GetWhoAmIData, GetWhoAmIErrors, GetWhoAmIResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -46,6 +46,8 @@ export const updateTenantRequestStatus = <ThrowOnError extends boolean = false>(
         ...options.headers
     }
 });
+
+export const getWhoAmI = <ThrowOnError extends boolean = false>(options?: Options<GetWhoAmIData, ThrowOnError>): RequestResult<GetWhoAmIResponses, GetWhoAmIErrors, ThrowOnError> => (options?.client ?? client).get<GetWhoAmIResponses, GetWhoAmIErrors, ThrowOnError>({ url: '/api/v1/whoami', ...options });
 
 export const get = <ThrowOnError extends boolean = false>(options?: Options<GetData, ThrowOnError>): RequestResult<GetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetResponses, unknown, ThrowOnError>({ url: '/', ...options });
 

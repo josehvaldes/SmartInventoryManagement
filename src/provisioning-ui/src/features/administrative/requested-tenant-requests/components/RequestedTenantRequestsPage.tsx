@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Inbox } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useOperatorContext } from '@/features/login/hooks/useOperatorContext';
+import { CAPABILITIES } from '@/types/operator';
 import type { TenantRequestDecision } from '@/types/tenantRequest';
 import { useRequestedTenantRequests } from '../hooks/useRequestedTenantRequests';
 import type { DecisionOutcome } from '../hooks/useTenantRequestDecision';
@@ -17,6 +19,8 @@ function formatDate(value?: string) {
 
 export function RequestedTenantRequestsPage() {
     const { page, error, isLoading, refresh, nextPage, previousPage } = useRequestedTenantRequests();
+    const { hasAnyCapability } = useOperatorContext();
+    const canReview = hasAnyCapability(CAPABILITIES.reviewTenantRequests);
     const [notice, setNotice] = useState<Notice | null>(null);
 
     function handleDecided(outcome: DecisionOutcome, decision: TenantRequestDecision) {
@@ -76,7 +80,7 @@ export function RequestedTenantRequestsPage() {
                                     <th scope="col" className="px-3 py-2 font-medium">Email</th>
                                     <th scope="col" className="px-3 py-2 font-medium">Phone</th>
                                     <th scope="col" className="px-3 py-2 font-medium">Requested</th>
-                                    <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+                                    {canReview && <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>}
                                 </tr>
                             </thead>
                             <tbody>
@@ -88,9 +92,11 @@ export function RequestedTenantRequestsPage() {
                                         <td className="px-3 py-2">{request.ownerEmail}</td>
                                         <td className="px-3 py-2">{request.phoneNumber}</td>
                                         <td className="px-3 py-2 whitespace-nowrap">{formatDate(request.createdAt)}</td>
-                                        <td className="px-3 py-2 text-right">
-                                            <TenantRequestDecisionPopover request={request} onDecided={handleDecided} />
-                                        </td>
+                                        {canReview && (
+                                            <td className="px-3 py-2 text-right">
+                                                <TenantRequestDecisionPopover request={request} onDecided={handleDecided} />
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

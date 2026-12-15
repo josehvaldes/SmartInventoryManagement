@@ -134,7 +134,9 @@ Building the Provisioning API writes `src/Provisioning/SmartInventory.Provisioni
 Provisioning endpoint conventions:
 
 - Admin endpoints are minimal APIs under `/api/v1/...`.
-- A fallback authorization policy (`AddAuthorizationConfiguration` in the API's `DependencyInjection.cs`) requires an authenticated user on every mapped endpoint, including `/healthz`, `/metrics` and OpenAPI. Public endpoints go in `PublicEndpoints.cs` under `/api/v1/public/...` and must call `.AllowAnonymous()`. The Hangfire dashboard is middleware, not an endpoint, and is protected by its own `HangfireAuthorizationFilter`.
+- A fallback authorization policy (`AddAuthorizationConfiguration` in the API's `DependencyInjection.cs`) requires an authenticated user on every mapped endpoint without a policy of its own, such as OpenAPI. Public endpoints go in `PublicEndpoints.cs` under `/api/v1/public/...` and must call `.AllowAnonymous()`. The Hangfire dashboard is middleware, not an endpoint, and its `HangfireAuthorizationFilter` evaluates the `CanAccessHangfire` policy.
+- Admin endpoints must name a policy: `.RequireAuthorization(ProvisioningPolicies.X)`. Roles (Entra app roles) and the roles of each policy live only in `SmartInventory.Provisioning.API/Authorization`. `src/config/featuremapping.json` maps policies to the UI capability names that `GET /api/v1/whoami` returns; the API does not start if it names an unknown policy. The UI hides elements by capability (`useOperatorContext`), but only the API policies are a security control.
+- With mocks on, the UI user is a `PlatformAdmin`; set the `mock-role` key in `localStorage` to another role (or `none`) to change it.
 - A simple status change is `PATCH /resources/{id}` with `{ "status": ... }`; more complex workflow steps use custom methods or a status sub-resource. The API validator limits which statuses each caller may set.
 - Declare GET query parameters as plain lambda parameters with defaults, not `[AsParameters]` classes, so the generated client gets optional camelCase parameters.
 
@@ -146,7 +148,7 @@ Provisioning endpoint conventions:
 ### Auth defaults
 
 - **Inventory API:** endpoints require authentication and a valid tenant membership unless marked `[AllowAnonymous]`. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
-- **Provisioning API:** the fallback policy requires an authenticated Entra user everywhere unless the endpoint calls `.AllowAnonymous()`. Only `/` and the `/api/v1/public/...` endpoints are anonymous; `/health`, `/healthz`, `/metrics` and OpenAPI require auth. There is no tenant membership check.
+- **Provisioning API:** the fallback policy requires an authenticated Entra user everywhere unless the endpoint calls `.AllowAnonymous()`. Only `/`, `/metrics` and the `/api/v1/public/...` endpoints are anonymous. The admin endpoints, `/health`, `/healthz` and the Hangfire dashboard also require a role (`PlatformAdmin`, `PlatformOperator` or `InvitationApprover`, depending on the policy); OpenAPI needs only an authenticated user. There is no tenant membership check.
 
 ## Known gaps
 

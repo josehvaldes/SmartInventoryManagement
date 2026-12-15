@@ -3,6 +3,9 @@ import './App.css'
 import { Routes, Route, Outlet} from 'react-router';
 import { RequestLayout, DashboardLayout} from '@/components/layouts';
 import { MsalAuthGate } from '@/features/login/components/MsalAuthGate';
+import { OperatorGate } from '@/features/login/components/OperatorGate';
+import { RequireCapability } from '@/features/login/components/RequireCapability';
+import { REQUESTS_PAGE_CAPABILITIES } from '@/types/operator';
 import { Homepage } from '@/features/administrative/dashboard/Homepage';
 import { WelcomePage } from '@/features/public/default/WelcomePage';
 import { RequestTenantForm } from '@/features/public/tenant-request';
@@ -20,10 +23,12 @@ function App() {
         <Route path="/request-submitted" element={<><div>Request Submitted Page</div></>} />
       </Route>
       
-      <Route element={<MsalAuthGate><Outlet /></MsalAuthGate>}>
+      <Route element={<MsalAuthGate><OperatorGate><Outlet /></OperatorGate></MsalAuthGate>}>
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Homepage />} />
-          <Route path="/requests" element={<RequestedTenantRequestsPage />} />
+          <Route path="/requests" element={
+            <RequireCapability anyOf={REQUESTS_PAGE_CAPABILITIES}><RequestedTenantRequestsPage /></RequireCapability>
+          } />
         </Route>
       </Route>
     </Routes>    

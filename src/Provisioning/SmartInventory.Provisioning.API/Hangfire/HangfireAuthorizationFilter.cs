@@ -1,16 +1,19 @@
-﻿using Hangfire.Dashboard;
+using Hangfire.Dashboard;
+using Microsoft.AspNetCore.Authorization;
+using SmartInventory.Provisioning.API.Authorization;
 
 namespace SmartInventory.Provisioning.API.Hangfire
 {
-    public class HangfireAuthorizationFilter : IDashboardAuthorizationFilter
+    /// <summary>The dashboard is middleware, not an endpoint, so the policy has to be evaluated here.</summary>
+    public class HangfireAuthorizationFilter : IDashboardAsyncAuthorizationFilter
     {
-        public bool Authorize(DashboardContext context)
+        public async Task<bool> AuthorizeAsync(DashboardContext context)
         {
             var httpContext = context.GetHttpContext();
+            var authorizationService = httpContext.RequestServices.GetRequiredService<IAuthorizationService>();
 
-            // Allow only authenticated users 
-            return httpContext.User.Identity?.IsAuthenticated == true;
-            // define roles later if needed using httpContext.User.IsInRole("Admin")
+            var result = await authorizationService.AuthorizeAsync(httpContext.User, ProvisioningPolicies.CanAccessHangfire);
+            return result.Succeeded;
         }
     }
 }

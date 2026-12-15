@@ -16,7 +16,9 @@ namespace SmartInventory.Provisioning.API.Hangfire
 
                 app.UseHangfireDashboard(hangfireSettings.DashboardPath, new DashboardOptions
                 {
-                    Authorization = new[] { new HangfireAuthorizationFilter() }
+                    // The default synchronous filter allows only local requests: replace it.
+                    Authorization = [],
+                    AsyncAuthorization = [new HangfireAuthorizationFilter()]
                 });
             }
         }

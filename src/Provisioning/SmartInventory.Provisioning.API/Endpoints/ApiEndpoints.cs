@@ -12,6 +12,7 @@ namespace SmartInventory.Provisioning.API.Endpoints
             
             v1.MapPublicEndpoints();
             v1.MapTenantsEndpoints();
+            v1.MapWhoAmIEndpoints();
         }
     }
 }
