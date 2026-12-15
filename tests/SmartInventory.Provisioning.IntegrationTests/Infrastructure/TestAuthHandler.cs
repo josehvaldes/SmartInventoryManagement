@@ -33,7 +33,9 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
             {
                 new Claim("oid", "11111111-1111-1111-1111-111111111111"),
                 new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
-                new Claim(ClaimTypes.Name, "Test User")
+                new Claim(ClaimTypes.Name, "Test User"),
+                // All the provisioning endpoints are allowed for this role (feature 0003).
+                new Claim(ClaimTypes.Role, "PlatformAdmin")
             };
 
             var identity = new ClaimsIdentity(claims, SchemeName);
