@@ -5,6 +5,7 @@ import {
     type PagedResponseOfTenantRequestResponse,
     type TenantRequestResponse,
     type UpdateTenantRequestStatusRequest,
+    type WhoAmIResponse,
 } from '@/generated/api/types.gen';
 
 const ENDPOINT_LATENCY_MS = {
@@ -54,10 +55,35 @@ export const REVOKED_INVITATION_CODE = 'revoked-code';
 export const UNKNOWN_INVITATION_CODE = 'unknown-code';
 export const ACCEPTED_TENANT_REQUEST_ID = '44444444-4444-4444-4444-444444444444';
 
+// The mocked operator's role: set this localStorage key to one of the roles below, or to any other value
+// (e.g. 'none') for an operator without a role. Without the key the operator is a PlatformAdmin.
+export const MOCK_ROLE_KEY = 'mock-role';
+
+const CAPABILITIES_BY_ROLE: Record<string, string[]> = {
+    PlatformAdmin: ['hangfire.access', 'invitations.manage', 'tenant-requests.review'],
+    PlatformOperator: ['hangfire.access', 'invitations.manage'],
+    InvitationApprover: ['invitations.manage', 'tenant-requests.review'],
+};
+
 // In-memory state for the mocked admin endpoints; reset on every page load.
 const tenantRequests = seedTenantRequests();
 
 export const handlers = [
+    http.get('*/api/v1/whoami', async () => {
+        await simulateLatency('health');
+        const role = localStorage.getItem(MOCK_ROLE_KEY) ?? 'PlatformAdmin';
+        const capabilities = CAPABILITIES_BY_ROLE[role];
+        if (!capabilities) {
+            return new HttpResponse(null, { status: 403 });
+        }
+        const response: WhoAmIResponse = {
+            user: { id: '00000000-0000-0000-0000-000000000001', displayName: 'Mock Operator', email: 'operator@contoso.test' },
+            roles: [role],
+            capabilities,
+        };
+        return HttpResponse.json(response);
+    }),
+
     http.post('*/api/v1/public/tenantrequest', async () => {
         await simulateLatency('tenants');
         const response: TenantRequestResponse = {
