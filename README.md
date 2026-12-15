@@ -1,6 +1,6 @@
 # Smart Inventory Management System
 
-Multi-tenant inventory management portfolio project built with .NET 10, pragmatic Clean Architecture and CQRS-lite. It includes a tenant-scoped Inventory API and a separate tenant-provisioning API, worker and administration UI. Provisioning capabilities are still under development (see [Features](#features)).
+Multi-tenant inventory management portfolio project built with .NET 10, pragmatic Clean Architecture and CQRS-lite. It includes a tenant-scoped Inventory API and a separate tenant-provisioning API, worker and administration UI. It is a work in progress: see [Features](#features) for what works today and [Known issues](docs/KNOWN_ISSUES.md) for the known gaps and technical debt.
 
 > Architecture and implementation decisions are recorded in [docs/adr](docs/adr).
 
@@ -9,7 +9,7 @@ Multi-tenant inventory management portfolio project built with .NET 10, pragmati
 - **Pragmatic Clean Architecture:** `Domain` → `Application` → `Infrastructure` → `API`. Handlers use an `IApplicationDbContext` abstraction instead of repositories.
 - **Vertical slices:** each feature folder in `Application` holds its commands, queries, validators and DTOs.
 - **CQRS-lite with MediatR:** pipeline behaviors for logging, validation and unit of work.
-- **Domain model:** tenant-aware inventory entities and domain events, with integration events published through an AWS SNS publisher.
+- **Domain model:** tenant-aware inventory entities and domain events. Integration events have an AWS SNS publisher in place, but it does not publish yet.
 - **Two DbContexts:** Inventory (`SmartInventoryDbContext`) and Auth (`AuthDbContext`) on one SQL Server database.
 - **Provisioning boundary:** a separate API and SPA for platform operations, plus a Hangfire worker. The Inventory API keeps its tenant-scoped authentication and authorization; provisioning uses Microsoft Entra ID.
 
@@ -20,12 +20,12 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Area | Technology |
 |------|------------|
 | Runtime | .NET 10, ASP.NET Core versioned controllers and minimal APIs (`Asp.Versioning`) |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, MSAL, TanStack Query |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, MSAL |
 | Data | SQL Server, EF Core 10 (code-first migrations) |
 | Cache | Microsoft Garnet / Redis (`StackExchange.Redis`) |
 | Jobs | Hangfire with SQL Server storage (inventory and provisioning) |
 | Application | MediatR 12.5, FluentValidation 12, Mapster |
-| Cloud | AWS S3 (pre-signed uploads), AWS SNS, Polly resilience policies |
+| Cloud | AWS S3 (pre-signed uploads), Polly resilience policies |
 | Security | Inventory JWT + refresh token cookie; Provisioning Microsoft Entra ID; rate limiting and CORS |
 | Observability | Serilog, Prometheus, OpenTelemetry, Grafana, Loki, Tempo and health checks |
 | API docs | OpenAPI, Scalar and a generated TypeScript provisioning client |
@@ -36,16 +36,25 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 
 | Area | Status |
 |------|--------|
-| Products: CRUD, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
-| Warehouses: CRUD, paging, address value object | ✅ |
-| Stock: query by product, remove stock | ✅ |
-| Auth: login, refresh and revoke token, role policies, rate-limited auth endpoints | ✅ |
-| Tenant isolation and tenant-scoped inventory access | ✅ foundation implemented |
-| Provisioning: tenant request creation, API, worker and UI foundation | 🔲 in progress; tenant and request list endpoints are placeholders |
-| Tenant onboarding, invitations, membership management and provisioning operations | 🔲 workflow and administration features in progress |
+| Products: create, read, delete, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
+| Products: update | 🔲 domain only |
+| Warehouses: create, read, delete, paging, address value object | ✅ |
+| Warehouses: update | 🔲 pending |
+| Stock: reduce stock | ✅ no concurrency control or transaction record yet |
+| Stock: query by product | 🔲 query written, no endpoint |
+| Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
+| Auth: role-based authorization (Inventory roles, Provisioning platform admin) | 🔲 pending; any authenticated tenant member (Inventory) or Entra user (Provisioning) is allowed |
+| Tenant isolation and tenant-scoped inventory access | ✅ |
+| Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
+| Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |
+| Provisioning: create the tenant and its first membership after the invitation is accepted | 🔲 pending |
+| Provisioning: membership management, resend or revoke invitations | 🔲 pending |
 | Low-stock check job (Hangfire recurring job) | 🔲 scaffolded, logic pending |
+| Integration events through AWS SNS | 🔲 scaffolded, nothing is published |
 | Stock transactions and alerts | 🔲 domain only |
 | Suppliers and purchase orders | 🔲 domain only |
+
+Known defects and technical debt in these features are listed in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## Getting Started
 
@@ -72,6 +81,8 @@ cd SmartInventoryManagement
 dotnet run --project src/Inventory/SmartInventory.AspireAppHost
 ```
 
+Aspire does not provide `ConnectionStrings:HangfireDb` or a valid JWT secret. Set them for the Inventory API as shown below before you start it.
+
 **Option B: Docker Compose** starts SQL Server and Garnet and runs the API directly:
 
 ```powershell
@@ -90,12 +101,15 @@ dotnet run --project src/Inventory/SmartInventory.API
 {
   "ConnectionStrings": {
     "SmartInventoryDb": "Server=localhost,1433;Database=SmartInventoryDB;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True;",
+    "HangfireDb": "Server=localhost,1433;Database=<existing database>;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True;",
     "redis": "localhost:6379"
   },
   "JwtSettings": { "Secret": "<secret>", "Issuer": "<issuer>", "Audience": "<audience>" },
   "AwsSettings": { "AccessKey": "<key>", "SecretKey": "<secret>", "Region": "us-east-1", "S3BucketName": "<bucket>" }
 }
 ```
+
+`JwtSettings:Secret` must have at least 32 characters. The `HangfireDb` database must already exist: Hangfire creates its tables, not the database.
 
 ### 3. Migrations and seed data
 
@@ -140,7 +154,7 @@ npm ci
 npm run dev
 ```
 
-The API defaults to `http://localhost:5174` and the UI to `http://localhost:5173` in their development configurations. The list endpoints currently require authentication but are placeholders; the platform-admin authorization policy described in [ADR 0006](docs/adr/0006-tenant-provisioning.md) remains to be implemented.
+The API defaults to `http://localhost:5174` and the UI to `http://localhost:5173` in their development configurations. The administration endpoints accept any authenticated Entra user: the platform-admin policy described in [ADR 0006](docs/adr/0006-tenant-provisioning.md) is not implemented yet. The invitation email is not sent; the worker logs it, including the activation link.
 
 ## Docker Image
 
@@ -151,11 +165,12 @@ Build the Inventory API, Provisioning API and Provisioning Worker images from th
 .\scripts\builds\build-images.ps1 -Version 1.2.0   # tags all three images 1.2.0
 ```
 
-Run it by passing configuration through environment variables:
+Run the Inventory API image by passing configuration through environment variables:
 
 ```powershell
 docker run --rm -p 8080:8080 `
   -e ConnectionStrings__SmartInventoryDb="<connection string>" `
+  -e ConnectionStrings__HangfireDb="<connection string>" `
   -e ConnectionStrings__redis="<host>:6379" `
   -e JwtSettings__Secret="<secret>" -e JwtSettings__Issuer="<issuer>" -e JwtSettings__Audience="<audience>" `
   smartinventory-api:1.0
@@ -188,7 +203,7 @@ The Playwright configuration starts the UI with mocked API responses.
 
 ## CI/CD
 
-GitHub Actions has separate workflows for [Inventory API](.github/workflows/ci-smart-inventory-api.yml), [Provisioning API](.github/workflows/ci-smart-provisioning-api.yml), and [Provisioning UI](.github/workflows/ci-provisioning-ui.yml). The API workflows use [build-dotnet.yml](.github/workflows/build-dotnet.yml); the UI workflow checks generated contracts, lint, build and Playwright tests. Workflows are path-filtered, and API image publication is configured for pushes to `main`. The provisioning workflow's configured Dockerfile path should be corrected to the actual `src/Provisioning/SmartInventory.Provisioning.API/Dockerfile` before relying on image publication. Inventory CI details: [docs/ci.md](docs/ci.md).
+GitHub Actions has separate workflows for [Inventory API](.github/workflows/ci-smart-inventory-api.yml), [Provisioning API](.github/workflows/ci-smart-provisioning-api.yml), and [Provisioning UI](.github/workflows/ci-provisioning-ui.yml). The API workflows use [build-dotnet.yml](.github/workflows/build-dotnet.yml); the UI workflow checks generated contracts, lint, build and Playwright tests. Workflows are path-filtered, and pushes to `main` publish the two API images to GitHub Container Registry. The worker is not built or published in CI yet. Inventory CI details: [docs/ci.md](docs/ci.md).
 
 ## Documentation
 
@@ -197,15 +212,19 @@ GitHub Actions has separate workflows for [Inventory API](.github/workflows/ci-s
 - [Database schema script](scripts/database/schema.sql)
 - [Architecture decision records](docs/adr)
 - [CI/CD](docs/ci.md)
+- [Known issues and technical debt](docs/KNOWN_ISSUES.md)
+- [Feature specs](docs/features)
 - [Development log](docs/DEVLOG.md)
 
 ## Roadmap
 
 - ✅ Domain model, EF Core schema, JWT auth
-- ✅ Products, warehouses and stock endpoints, S3 uploads, Aspire
+- ✅ First product, warehouse and stock endpoints, S3 uploads, Aspire
 - ✅ Testing and engineering readiness ([ADR 0001](docs/adr/0001-testing-and-engineering-readiness.md))
 - ✅ Tenant isolation and provisioning architecture foundation ([ADR 0006](docs/adr/0006-tenant-provisioning.md))
-- 🔲 Complete tenant onboarding, provisioning workflows and administration UI
+- ✅ Tenant requests and owner invitation ([feature 0001](docs/features/0001-accept-tenantrequests.md), [feature 0002](docs/features/0002-invite-tenant-owner.md))
+- 🔲 Role-based authorization in both APIs
+- 🔲 Complete tenant provisioning, membership management and administration UI
 - 🔲 Stock transactions, purchase orders, alerts, full background jobs
 
 ## License

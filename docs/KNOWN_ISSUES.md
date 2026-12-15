@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-010`
+Next free ID: `KI-022`
 
 ## Provisioning
 
@@ -58,3 +58,70 @@ The recurring job runs every 5 minutes but only logs that it started and complet
 Source: `src/Inventory/SmartInventory.Infrastructure.AWS/EventPublisher/SNSEventPublisher.cs`
 
 It is the only registered `IIntegrationEventPublisher`, and it only logs a "not implemented" warning. Stock level changes (`StockLevelChangedEventHandler`) are therefore never published outside the API.
+
+### KI-010 Detecting a reused refresh token does not revoke the active tokens
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`
+
+When a revoked token is presented again, `RevokeTokenFamilyAsync` marks the user's active tokens as revoked and the handler then throws. `UnitOfWorkBehavior` saves only when the handler returns normally, so the revocation is discarded. The caller gets `401`, but a stolen active token keeps working until it expires. The integration test for the replay checks only the `401`. The handler needs to return a result instead of throwing, as the accept invitation handler does.
+
+### KI-011 Refresh tokens are stored in plain text
+Source: `src/Inventory/SmartInventory.Identity.Infrastructure/Data/Configurations/RefreshTokenConfiguration.cs`
+
+`RefreshToken.Token` and `ReplacedByToken` hold the raw values, so anyone who can read the `Auth.RefreshTokens` table can use the active tokens. Invitation codes already follow the rule of storing only the hash.
+
+### KI-012 Deactivated users can log in
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`
+
+`User.IsActive` is never checked, at login, on refresh or on each request. Only the tenant membership and the tenant status are checked, so a user is blocked by deactivating their memberships, not their account.
+
+### KI-013 The role policies are not applied, and they check the global role
+Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`
+
+`AdminOnly` and `ManagerOnly` are registered but no endpoint uses them: any active member of a tenant can create and delete its products and warehouses and reduce its stock. The policies also use `RequireRole`, which reads the user's global roles, not the role in the current tenant (`tenantrole` claim). Applied as they are, a global `Admin` who is only a `Member` of a tenant would get admin rights in it.
+
+### KI-014 Concurrent stock reductions can lose an update
+Source: `src/Inventory/SmartInventory.Infrastructure/Data/Configurations/StockConfiguration.cs`
+
+`Stock` has no concurrency token. Two simultaneous requests can read the same quantity, both pass the availability check and write the same result, so more units are removed than the stock records. The check constraints do not prevent it, because the final quantity is still valid.
+
+### KI-015 Insufficient stock returns `500`
+Source: `src/Inventory/SmartInventory.API/Middleware/GlobalExceptionHandler.cs`
+
+`InsufficientStockException` is a business rule failure, but the handler does not map it, so it falls to the default `500`. A `409` would fit. `RemoveStockTests` asserts the `500`, so the fix must change that test too.
+
+### KI-016 Stock reductions leave no audit trail
+Source: `src/Inventory/SmartInventory.Application/Features/Stocks/Commands/RemoveStockCommandHandler.cs`
+
+No `StockTransaction` is created: `Stock.LastTransactionId` gets a random Guid that refers to nothing. `Stock.RemoveStock` also sets `LastStockTakeDate`, which is meant for the last physical count.
+
+### KI-017 Product update, warehouse update and stock query have no endpoints
+Source: `src/Inventory/SmartInventory.API/Controllers/V1`
+
+`Product.UpdateDetails` and `GetStockByProductIdQuery` exist but nothing calls them from the API. Warehouses have no update operation at any layer.
+
+## Inventory and Provisioning
+
+### KI-018 Any authenticated user can open the Hangfire dashboards
+Source: `HangfireAuthorizationFilter.cs` in both APIs
+
+The filters check only that the user is authenticated. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, the Inventory dashboard also shows the Provisioning jobs. It needs a platform-level role, so decide it together with KI-001.
+
+### KI-019 Unexpected errors return the exception message to the client
+Source: `GlobalExceptionHandler.cs` in both APIs
+
+For a `500`, `ProblemDetails.Detail` is `exception.Message`, which can expose internal details such as database errors.
+
+## CI and local setup
+
+### KI-020 The worker is not built in CI, and the path filters miss shared projects
+Source: `.github/workflows`
+
+- No workflow builds `SmartInventory.Provisioning.Worker.slnx` or publishes the worker image.
+- The Provisioning API workflow does not run for changes to the shared projects it compiles: `SmartInventory.Domain`, `SmartInventory.Identity.*` and `src/Common`.
+- The Inventory API workflow does not run for changes to `src/Common`.
+- The Provisioning API workflow filters on `src/Provisioning/SmartProvisioning.API/Dockerfile`, which does not exist. It has no effect, because `src/Provisioning/**` covers the real file.
+
+### KI-021 `HangfireDb` is missing from the Aspire host and `.env.example`
+Source: `src/Inventory/SmartInventory.AspireAppHost/AppHost.cs`, `.env.example`
+
+The Inventory API needs `ConnectionStrings:HangfireDb`, but the Aspire host passes only SQL Server and Redis, and `.env.example` does not list it. Until then it must be set by hand.
