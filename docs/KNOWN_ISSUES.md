@@ -35,13 +35,6 @@ Source: [feature 0002](features/0002-invite-tenant-owner.md)
 
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
 
-## Provisioning UI
-
-### KI-007 `@tanstack/react-query` is installed but not wired up
-Source: `src/provisioning-ui/package.json`
-
-There is no `QueryClientProvider`; the UI loads data with plain hooks.
-
 ### KI-022 The Provisioning `/metrics` endpoint is public
 Source: [feature 0003](features/0003-implement-authorization-policies.md)
 
@@ -51,6 +44,14 @@ It allows anonymous requests so Prometheus can scrape it without a token. Anyone
 Source: [feature 0003](features/0003-implement-authorization-policies.md)
 
 The dashboard requires the `CanAccessHangfire` policy, but the API accepts only bearer tokens and a browser does not send one when it opens `/hangfire`. The answer is `401` whatever the role. A later feature needs an interactive sign-in for that path, such as Entra ID with a cookie.
+
+
+## Provisioning UI
+
+### KI-007 `@tanstack/react-query` is installed but not wired up
+Source: `src/provisioning-ui/package.json`
+
+There is no `QueryClientProvider`; the UI loads data with plain hooks.
 
 ## Inventory
 
