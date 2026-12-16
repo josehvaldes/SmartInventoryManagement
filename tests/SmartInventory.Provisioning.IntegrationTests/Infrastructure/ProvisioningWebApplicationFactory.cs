@@ -41,9 +41,9 @@ namespace SmartInventory.Provisioning.IntegrationTests.Infrastructure
                     ["ConnectionStrings:SmartInventoryDb"] = connectionString,                    
                     ["ConnectionStrings:Redis"] = redisConnectionString,
                     // All the tests share one client IP: over a limit, requests are queued until the next window.
-                    ["RateLimiting:Global:PermitLimit"] = "10000",
-                    ["RateLimiting:WriteOperations:PermitLimit"] = "10000",
-                    ["RateLimiting:AuthEndpoints:PermitLimit"] = "1000",
+                    ["RateLimiting:GlobalPermitLimit"] = "10000",
+                    ["RateLimiting:WriteOperationsPermitLimit"] = "10000",
+                    ["RateLimiting:AuthEndpointsPermitLimit"] = "1000",
                 });
             });
 
