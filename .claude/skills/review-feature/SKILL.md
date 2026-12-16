@@ -23,7 +23,7 @@ You review work you did not write, to prepare the developer's own review. The de
 3. The range depends on whether the branch is merged:
    - **Not merged:** `<base>...<branch>`, where base is `main`. The reviewed revision is the branch tip.
    - **Merged:** find the merge commit on `main` (`git log --merges --oneline main`), then use `<merge>^1...<merge>^2`. The reviewed revision is `<merge>^2`. Before reporting a finding, check whether `main` already fixed it, and say so if it did.
-4. If the branch is checked out and has uncommitted changes, review the commits only and mention the uncommitted files in the report.
+4. If the branch is checked out and has uncommitted changes, review the commits only and mention the uncommitted files in the report. The exception is uncommitted integration tests: read them and count them as coverage in section 3, marked `uncommitted`.
 
 Read the spec, the docs and the code **at the reviewed revision**, then read the whole diff, skipping only generated files (`src/provisioning-ui/src/generated`, the OpenAPI JSON, EF `*.Designer.cs` and snapshots). Read the migrations themselves.
 
@@ -54,7 +54,10 @@ Do not assume the document is right and the code wrong. Quote or cite both sides
 
 - **Acceptance criteria:** for each one, find the code that satisfies it and the test that proves it. The checkboxes in the doc are not evidence.
 - **`Unit` scenarios** (older docs list them under "Tests" instead of "Testing scenarios"): each has a test that would fail if the behaviour broke. Read the assertions; a matching test name is not enough.
-- **`Integration` scenarios** are the developer's to write. List the ones without a test as pending, never as a defect.
+- **`Integration` scenarios** are the developer's to write, so a missing test is never the implementer's defect, but the merge must not hide it. Classify each scenario as `covered`, `partial` (say which part is missing) or `no test`, reading the assertions as for `Unit`. Committed and uncommitted tests both count. Then:
+  - **The developer has not started them** (no integration test for this feature, committed or not): list them as pending in section 6 of the report, without finding numbers.
+  - **The developer has started them, or the branch is merged:** report each `partial` or `no test` scenario as its own numbered finding: type `untested`, severity Medium, action `add test`. One finding per scenario.
+  - **The developer accepted the gap** in the spec or in `docs/KNOWN_ISSUES.md`: list it as deferred, and cite where.
 
 ## 4. Project rules and known traps
 
@@ -85,12 +88,15 @@ Your final message is the report, in the order below. The developer answers it f
 - **Number** the findings `F1`, `F2`, ... in one sequence for the whole report, most severe first. Sections 3, 4 and 8 refer to the same numbers; never restart or reuse one. One finding per number: do not merge problems that could get different actions.
 - **Main file:** give each finding the one file where the problem originates, the file the developer would open first: `path:line` from the repository root. If something is missing, use the file where it belongs; if the fault is in a document, use the document. Other files go in the details.
 
-1. **Verdict:** one or two sentences: is it ready for the developer's review, and what matters most. Name the range and revision reviewed.
+1. **Verdict:** what matters most, in one or two sentences, and the range and revision reviewed. Then always these three lines:
+   - **Ready for the developer's review:** yes / no, and why.
+   - **Ready to merge:** yes / no, and why. It is "no" while a High or Medium finding is open, or while an `Integration` scenario is `partial` or `no test` and the developer has not accepted the gap. If the branch is already merged, say what the merge left open instead.
+   - **Integration scenarios:** the count and the missing ones, e.g. "1 of 6 covered; S9 partial; S10 to S13 no test". Say which coverage is uncommitted.
 2. **Findings:** table with every finding: `#`, severity, type (a mismatch type from section 2, or `untested`, `rule`, `bug`), the problem in one line, main file, suggested action (`fix code`, `add test`, `update doc`, `update ADR` or `decide`).
 3. **Alignment details:** for each mismatch, by number: what the ADR says, what the feature doc says, what the code does (write "silent" where a source says nothing), and which side should change and why.
 4. **Other details:** for each remaining finding, by number: the concrete situation that goes wrong, and the suggested fix.
 5. **Acceptance criteria:** table: criterion, met / partial / not met, code, test.
-6. **Deferred and pending:** documented deferrals that apply to this feature, and the `Integration` scenarios left for the developer.
+6. **Deferred and pending:** documented deferrals that apply to this feature, and a table with every `Integration` scenario: number, `covered` / `partial` / `no test`, the test, and its finding number if it has one.
 7. **Read first:** the three to five files where the developer's attention is worth most, with the reason.
 8. **Outside this feature:** mismatches you came across that this feature did not cause, numbered in the same sequence and listed in the findings table as `outside`. Do not go looking for them.
 9. **Not checked:** anything you skipped or could not verify. Say that you did not run the build or the tests.

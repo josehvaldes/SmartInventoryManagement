@@ -6,9 +6,14 @@ on:
     paths:
       - "src/Provisioning/**"
       - "src/config/**"
+      # Projects shared with the Inventory API
+      - "src/Common/**"
+      - "src/Inventory/SmartInventory.Domain/**"
+      - "src/Inventory/SmartInventory.Identity.Abstractions/**"
+      - "src/Inventory/SmartInventory.Identity.Infrastructure/**"
       - "tests/SmartInventory.Provisioning.IntegrationTests/**"
       - "tests/SmartInventory.Provisioning.UnitTests/**"
-      - "src/Provisioning/SmartProvisioning.API/Dockerfile"
+      - "tests/SmartInventory.UnitTests.Common/**"
       - "seeds/**"
       - "SmartInventory.Provisioning.slnx"
       - "Directory.Build.props"              # shared props → rebuild all
@@ -20,9 +25,14 @@ on:
     paths:
       - "src/Provisioning/**"
       - "src/config/**"
+      # Projects shared with the Inventory API
+      - "src/Common/**"
+      - "src/Inventory/SmartInventory.Domain/**"
+      - "src/Inventory/SmartInventory.Identity.Abstractions/**"
+      - "src/Inventory/SmartInventory.Identity.Infrastructure/**"
       - "tests/SmartInventory.Provisioning.IntegrationTests/**"
       - "tests/SmartInventory.Provisioning.UnitTests/**"
-      - "src/Provisioning/SmartProvisioning.API/Dockerfile"
+      - "tests/SmartInventory.UnitTests.Common/**"
       - "seeds/**"
       - "SmartInventory.Provisioning.slnx"
       - "Directory.Build.props"

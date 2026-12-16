@@ -137,6 +137,8 @@ namespace SmartInventory.API
 
             services.AddRateLimiter(options =>
             {
+                var rateLimitingSettings = config.GetSection(RateLimitingSettings.SectionName).Get<RateLimitingSettings>() ?? new RateLimitingSettings();
+
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
                 // Global sliding window — general API protection
@@ -146,7 +148,7 @@ namespace SmartInventory.API
 
                     return RateLimitPartition.GetSlidingWindowLimiter(clientIp, _ => new SlidingWindowRateLimiterOptions
                     {
-                        PermitLimit = 100,
+                        PermitLimit = rateLimitingSettings.GlobalPermitLimit,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 6,   // splits the window into 6 x 10-second segments
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
@@ -161,7 +163,7 @@ namespace SmartInventory.API
 
                     return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 20,
+                        PermitLimit = rateLimitingSettings.WriteOperationsPermitLimit,
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 2
@@ -175,7 +177,7 @@ namespace SmartInventory.API
 
                     return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = config.GetValue("RateLimiting:AuthEndpoints:PermitLimit", 5),
+                        PermitLimit = rateLimitingSettings.AuthEndpointsPermitLimit,
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0   // no queuing — reject immediately

@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - "src/Inventory/**"
-      - "tests/**"
+      - "src/Common/**"
+      - "tests/SmartInventory.IntegrationTests/**"
+      - "tests/SmartInventory.UnitTests/**"
+      - "tests/SmartInventory.UnitTests.Common/**"
       - "seeds/**"
       - "SmartInventoryManagement.slnx"
       - "Directory.Build.props"              # shared props → rebuild all
@@ -16,7 +19,10 @@ on:
     branches: [main]
     paths:
       - "src/Inventory/**"
-      - "tests/**"
+      - "src/Common/**"
+      - "tests/SmartInventory.IntegrationTests/**"
+      - "tests/SmartInventory.UnitTests/**"
+      - "tests/SmartInventory.UnitTests.Common/**"
       - "seeds/**"
       - "SmartInventoryManagement.slnx"
       - "Directory.Build.props"
