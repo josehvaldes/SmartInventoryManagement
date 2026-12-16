@@ -26,7 +26,7 @@ Create `features/$ARGUMENTS-<name>` (the doc's file name) from an up-to-date `ma
 1. Write the unit tests for the slice's `Unit` scenarios, then the code. Test names follow `Should_<Outcome>_When_<Condition>`. Unit tests are mandatory for every slice.
 2. Do **not** write integration tests or Playwright tests unless the developer told you to (an `Integration` scenario is the developer's to write).
 3. While working, use the quick loop: `./scripts/verify.ps1 -SkipIntegration -SkipE2E`.
-4. Before the slice's commit, run the full `./scripts/verify.ps1`. It runs the existing integration tests to check nothing is broken. It must end with `All steps that ran passed.` If Docker is not running, say so in the report instead of skipping silently.
+4. Before the slice's commit, run `./scripts/verify.ps1 -Changed`. It runs the existing tests, integration included, of what the branch affects. It must end with `All steps that ran passed.` (or `Nothing to verify` for documentation only). If Docker is not running, say so in the report instead of skipping silently.
 5. After a Provisioning endpoint or contract change, commit the OpenAPI JSON and the regenerated client in the same commit.
 6. Commit the slice: one commit, message `$ARGUMENTS <what the slice does>`, ending with the attribution line. Then go straight to the next slice.
 
@@ -41,6 +41,8 @@ Create `features/$ARGUMENTS-<name>` (the doc's file name) from an up-to-date `ma
 A fix the feature needs but that is not part of it (a vulnerable package, test infrastructure) goes in its own commit with the same prefix; list it in the report.
 
 ## 5. Finish
+
+After the last slice, run the full `./scripts/verify.ps1`, without switches. If it finds a problem, fix it in its own commit.
 
 Do not push or open a PR: the developer reviews first and asks for the PR. Report:
 

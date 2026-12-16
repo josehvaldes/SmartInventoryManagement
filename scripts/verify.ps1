@@ -18,6 +18,9 @@
         line endings only; those changes are reverted so they do not show up as uncommitted work.
       - Lint errors fail; lint warnings are reported for review, not fixed.
 
+    With -Changed, only the steps affected by the files that differ from main run (see $ScopeRules).
+    A file that no rule knows runs everything.
+
     Exit code 0 when every step that ran passed, 1 otherwise.
 
 .EXAMPLE
@@ -29,6 +32,10 @@
     Fast loop: builds, unit tests, contracts, lint and UI build.
 
 .EXAMPLE
+    ./scripts/verify.ps1 -Changed
+    Only what the branch affects (commits since main plus uncommitted files). For each slice; run everything before a PR.
+
+.EXAMPLE
     ./scripts/verify.ps1 -Configuration Release -FailFast
     Same configuration as CI, stopping at the first failure.
 #>
@@ -36,6 +43,9 @@
 param(
     [ValidateSet('Debug', 'Release')]
     [string] $Configuration = 'Debug',
+
+    # Run only the steps affected by the files that differ from main.
+    [switch] $Changed,
 
     # Skip the integration tests (no Docker needed).
     [switch] $SkipIntegration,
@@ -58,6 +68,25 @@ $UiDir = Join-Path $RepoRoot 'src/provisioning-ui'
 $E2EDir = Join-Path $RepoRoot 'tests/provisioning-ui-tests'
 $OpenApiJson = 'src/Provisioning/SmartInventory.Provisioning.API/openapi/SmartInventory.Provisioning.API.json'
 $GeneratedClient = 'src/provisioning-ui/src/generated'
+
+# What each file affects, for -Changed. The first matching rule wins; a file without a rule affects everything.
+# A folder listed here should also be in the path filters of .github/workflows/ci-*.yml.
+$AllScopes = @('Inventory', 'Provisioning', 'Ui')
+$ScopeRules = @(
+    # Not built or tested.
+    @{ Pattern = '\.md$|^docs/|^\.claude/'; Scopes = @() }
+
+    # Shared by both services. The seeds' JSON files are the test data of every test project.
+    @{ Pattern = '^src/Common/|^src/Inventory/SmartInventory\.(Domain|Identity\.[^/]+)/'; Scopes = @('Inventory', 'Provisioning') }
+    @{ Pattern = '^tests/SmartInventory\.UnitTests\.Common/|^seeds/'; Scopes = @('Inventory', 'Provisioning') }
+
+    # The UI client is generated from the OpenAPI JSON.
+    @{ Pattern = '^src/Provisioning/SmartInventory\.Provisioning\.API/openapi/'; Scopes = @('Provisioning', 'Ui') }
+    @{ Pattern = '^src/provisioning-ui/|^tests/provisioning-ui-tests/'; Scopes = @('Ui') }
+
+    @{ Pattern = '^src/(Provisioning|Workers|config)/|^tests/SmartInventory\.Provisioning\.|^SmartInventory\.Provisioning\..*slnx$'; Scopes = @('Provisioning') }
+    @{ Pattern = '^src/Inventory/|^tests/SmartInventory\.(UnitTests|IntegrationTests)/|^SmartInventoryManagement\.slnx$'; Scopes = @('Inventory') }
+)
 
 $script:Results = [System.Collections.Generic.List[object]]::new()
 $script:StopRemaining = $false
@@ -127,6 +156,65 @@ function Invoke-Step {
             Duration = '{0:mm\:ss}' -f $watch.Elapsed
             Detail   = "$detail"
         })
+}
+
+# Files that differ from main: the branch's commits plus staged, unstaged and untracked changes.
+# Returns $null when main cannot be found.
+function Get-ChangedFile {
+    Push-Location $RepoRoot
+    try {
+        $base = $null
+        foreach ($ref in 'origin/main', 'main') {
+            $base = git merge-base HEAD $ref 2>$null
+            if ($LASTEXITCODE -eq 0 -and $base) { break }
+            $base = $null
+        }
+        if (-not $base) { return $null }
+
+        # --no-renames lists both the old and the new path of a moved file.
+        $files = @(git -c core.quotepath=false -c core.safecrlf=false diff --name-only --no-renames $base 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $null }
+        $files += @(git -c core.quotepath=false ls-files --others --exclude-standard)
+        , @($files | Sort-Object -Unique)
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+function Get-FileScope {
+    param([Parameter(Mandatory)] [string] $Path)
+    foreach ($rule in $ScopeRules) {
+        if ($Path -match $rule.Pattern) { return , $rule.Scopes }
+    }
+    , $AllScopes
+}
+
+# Returns the scopes to run and prints which files caused each one.
+function Resolve-ChangedScope {
+    $files = Get-ChangedFile
+    if ($null -eq $files) {
+        Write-Warning 'Could not compare with main: running everything.'
+        return , $AllScopes
+    }
+
+    $filesByScope = @{}
+    foreach ($scope in $AllScopes) { $filesByScope[$scope] = [System.Collections.Generic.List[string]]::new() }
+    foreach ($file in $files) {
+        foreach ($scope in (Get-FileScope $file)) { $filesByScope[$scope].Add($file) }
+    }
+
+    Write-Host "$($files.Count) file(s) differ from main"
+    foreach ($scope in $AllScopes) {
+        $causes = $filesByScope[$scope]
+        $reason = switch ($causes.Count) {
+            0 { 'not affected' }
+            1 { "run: $($causes[0])" }
+            default { "run: $($causes[0]) and $($causes.Count - 1) more" }
+        }
+        Write-Host ('  {0,-13} {1}' -f $scope, $reason)
+    }
+    , @($AllScopes | Where-Object { $filesByScope[$_].Count -gt 0 })
 }
 
 function Build-Solution {
@@ -208,25 +296,41 @@ function Install-NodeModule {
 $totalWatch = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Host "Verifying $RepoRoot ($Configuration)" -ForegroundColor Cyan
 
+$scopes = if ($Changed) { Resolve-ChangedScope } else { $AllScopes }
+$runInventory = $scopes -contains 'Inventory'
+$runProvisioning = $scopes -contains 'Provisioning'
+$runUi = $scopes -contains 'Ui'
+
 #region .NET
 
-Invoke-Step 'Build Inventory' { Build-Solution 'SmartInventoryManagement.slnx' }
-Invoke-Step 'Build Provisioning' {
-    $detail = Build-Solution 'SmartInventory.Provisioning.slnx'
-    # The build rewrites the OpenAPI JSON, sometimes with different line endings only.
-    Restore-LineEndingOnlyChange $OpenApiJson
-    $detail
+if ($runInventory) {
+    Invoke-Step 'Build Inventory' { Build-Solution 'SmartInventoryManagement.slnx' }
 }
-Invoke-Step 'Build Provisioning worker' { Build-Solution 'SmartInventory.Provisioning.Worker.slnx' }
+# The UI needs this build too: it writes the OpenAPI JSON that the client is generated from.
+if ($runProvisioning -or ($runUi -and -not $SkipUi)) {
+    Invoke-Step 'Build Provisioning' {
+        $detail = Build-Solution 'SmartInventory.Provisioning.slnx'
+        # The build rewrites the OpenAPI JSON, sometimes with different line endings only.
+        Restore-LineEndingOnlyChange $OpenApiJson
+        $detail
+    }
+}
+if ($runProvisioning) {
+    Invoke-Step 'Build Provisioning worker' { Build-Solution 'SmartInventory.Provisioning.Worker.slnx' }
+}
 
-Invoke-Step 'Unit tests: Inventory' -DependsOn 'Build Inventory' {
-    Test-DotnetProject 'tests/SmartInventory.UnitTests'
+if ($runInventory) {
+    Invoke-Step 'Unit tests: Inventory' -DependsOn 'Build Inventory' {
+        Test-DotnetProject 'tests/SmartInventory.UnitTests'
+    }
 }
-Invoke-Step 'Unit tests: Provisioning' -DependsOn 'Build Provisioning' {
-    Test-DotnetProject 'tests/SmartInventory.Provisioning.UnitTests'
+if ($runProvisioning) {
+    Invoke-Step 'Unit tests: Provisioning' -DependsOn 'Build Provisioning' {
+        Test-DotnetProject 'tests/SmartInventory.Provisioning.UnitTests'
+    }
 }
 
-if (-not $SkipIntegration) {
+if (-not $SkipIntegration -and ($runInventory -or $runProvisioning)) {
     Invoke-Step 'Docker available' {
         $null = docker info 2>&1
         if ($LASTEXITCODE -ne 0) {
@@ -234,11 +338,15 @@ if (-not $SkipIntegration) {
         }
         'running'
     }
-    Invoke-Step 'Integration tests: Inventory' -DependsOn 'Build Inventory', 'Docker available' {
-        Test-DotnetProject 'tests/SmartInventory.IntegrationTests'
+    if ($runInventory) {
+        Invoke-Step 'Integration tests: Inventory' -DependsOn 'Build Inventory', 'Docker available' {
+            Test-DotnetProject 'tests/SmartInventory.IntegrationTests'
+        }
     }
-    Invoke-Step 'Integration tests: Provisioning' -DependsOn 'Build Provisioning', 'Docker available' {
-        Test-DotnetProject 'tests/SmartInventory.Provisioning.IntegrationTests'
+    if ($runProvisioning) {
+        Invoke-Step 'Integration tests: Provisioning' -DependsOn 'Build Provisioning', 'Docker available' {
+            Test-DotnetProject 'tests/SmartInventory.Provisioning.IntegrationTests'
+        }
     }
 }
 
@@ -246,7 +354,8 @@ if (-not $SkipIntegration) {
 
 #region Provisioning UI
 
-if (-not $SkipUi) {
+# A Provisioning change can alter the contract, so it needs the contracts check but not the rest.
+if (-not $SkipUi -and ($runUi -or $runProvisioning)) {
     Invoke-Step 'UI dependencies' { Install-NodeModule $UiDir; 'installed' }
 
     Invoke-Step 'UI contracts up to date' -DependsOn 'Build Provisioning', 'UI dependencies' {
@@ -264,7 +373,9 @@ if (-not $SkipUi) {
         try { $pending = @(git status --porcelain -- $OpenApiJson $GeneratedClient) } finally { Pop-Location }
         if ($pending.Count -gt 0) { 'up to date; uncommitted contract changes to commit' } else { 'up to date' }
     }
+}
 
+if (-not $SkipUi -and $runUi) {
     Invoke-Step 'UI lint' -DependsOn 'UI dependencies' {
         $result = Invoke-Tool npm @('run', 'lint') $UiDir
         # ESLint summary: "✖ 3 problems (1 error, 2 warnings)"
@@ -305,7 +416,9 @@ if (-not $SkipUi) {
 $totalWatch.Stop()
 Write-Host ''
 Write-Host ("Summary ({0:mm\:ss})" -f $totalWatch.Elapsed) -ForegroundColor Cyan
-$script:Results | Format-Table -AutoSize -Wrap | Out-String -Width 200 | Write-Host
+if ($script:Results.Count -gt 0) {
+    $script:Results | Format-Table -AutoSize -Wrap | Out-String -Width 200 | Write-Host
+}
 
 $failedSteps = @($script:Results | Where-Object Status -eq 'Failed')
 $skippedParts = @(
@@ -317,9 +430,18 @@ if ($skippedParts.Count -gt 0) {
     Write-Host "Not run (switches): $($skippedParts -join ', ')" -ForegroundColor Yellow
 }
 
+$unaffected = @($AllScopes | Where-Object { $scopes -notcontains $_ })
+if ($unaffected.Count -gt 0) {
+    Write-Host "Not run (not affected by the changes): $($unaffected -join ', ')" -ForegroundColor Yellow
+}
+
 if ($failedSteps.Count -gt 0) {
     Write-Host "FAILED: $($failedSteps.Step -join ', ')" -ForegroundColor Red
     exit 1
+}
+if ($script:Results.Count -eq 0) {
+    Write-Host 'Nothing to verify: the changes affect none of the requested steps.' -ForegroundColor Green
+    exit 0
 }
 Write-Host 'All steps that ran passed.' -ForegroundColor Green
 exit 0

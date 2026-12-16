@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Feature specs live in `docs/features/NNNN-<name>.md` (template: `0000-template.md`); `docs/features/roadmap.md` lists them in order. Edit a feature doc only when told to.
 - The procedure (read the spec, branch, slices, verify, report) is the `/feature NNNN` skill in `.claude/skills/feature/`. Slices are committed one by one without approval stops; the developer then reviews, writes the integration tests and asks for the PR.
 - Unit tests are mandatory with every slice. Existing integration tests must keep passing, but new ones are the developer's (see "Don't add integration tests" above).
-- Definition of done for every feature (`./scripts/verify.ps1` checks all of it, see Commands; run it before the last commit of each slice and before opening a PR, and it must end with `All steps that ran passed.`):
+- Definition of done for every feature (`./scripts/verify.ps1` checks all of it, see Commands; run it with `-Changed` before each slice's commit and in full after the last slice and before opening a PR; it must end with `All steps that ran passed.`, or `Nothing to verify` for a documentation-only change):
   - All three solutions build: `SmartInventory.Domain` is shared, so a Provisioning change can break `SmartInventoryManagement.slnx`.
   - `tests/SmartInventory.UnitTests` and `tests/SmartInventory.Provisioning.UnitTests` pass.
   - The existing integration tests (`SmartInventory.IntegrationTests`, `SmartInventory.Provisioning.IntegrationTests`) pass; they need Docker.
@@ -29,11 +29,14 @@ Verify everything (the definition of done) with one script. It builds the three 
 
 ```powershell
 ./scripts/verify.ps1                                # everything: needs Docker and the Playwright browser
+./scripts/verify.ps1 -Changed                       # only what the files that differ from main affect (each slice)
 ./scripts/verify.ps1 -SkipIntegration -SkipE2E      # quick loop while working (no Docker)
 ./scripts/verify.ps1 -Configuration Release -FailFast   # same configuration as CI, stop at the first failure
 ```
 
 It fails a test step that runs zero tests (a project without `Microsoft.NET.Test.Sdk` is skipped silently by `dotnet test`), and reverts files whose only change is line endings (the OpenAPI JSON after a build, the generated client after `generate:contracts`). Lint warnings are reported, not failed.
+
+`-Changed` maps folders to steps with `$ScopeRules` in the script: shared projects and `seeds/` run both services, and a file that no rule knows runs everything. When you add a top-level folder or a shared project, update those rules and the path filters of the `ci-*.yml` workflows.
 
 Running the apps locally: `.claude/launch.json` defines `provisioning-ui` (Vite, port 5173, mocks on through `.env`), `provisioning-api` (port 5174, `http` launch profile) and `provisioning-worker` (Hangfire worker; port 8080 is its Prometheus metrics endpoint). Start them with the browser pane's `preview_start`. The API and the worker need SQL Server and Redis running locally:
 
