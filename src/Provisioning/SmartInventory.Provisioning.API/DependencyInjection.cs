@@ -101,7 +101,7 @@ namespace SmartInventory.Provisioning.API
 
                     return RateLimitPartition.GetSlidingWindowLimiter(clientIp, _ => new SlidingWindowRateLimiterOptions
                     {
-                        PermitLimit = 100,
+                        PermitLimit = config.GetValue("RateLimiting:Global:PermitLimit", 100),
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 6,   // splits the window into 6 x 10-second segments
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
@@ -116,7 +116,7 @@ namespace SmartInventory.Provisioning.API
 
                     return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 20,
+                        PermitLimit = config.GetValue("RateLimiting:WriteOperations:PermitLimit", 20),
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 2
