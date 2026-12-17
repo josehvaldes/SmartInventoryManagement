@@ -74,7 +74,7 @@ $GeneratedClient = 'src/provisioning-ui/src/generated'
 $AllScopes = @('Inventory', 'Provisioning', 'Ui')
 $ScopeRules = @(
     # Not built or tested.
-    @{ Pattern = '\.md$|^docs/|^\.claude/'; Scopes = @() }
+    @{ Pattern = '\.md$|^docs/|^infrastructure/|^\.claude/'; Scopes = @() }
 
     # Shared by both services. The seeds' JSON files are the test data of every test project.
     @{ Pattern = '^src/Common/|^src/Inventory/SmartInventory\.(Domain|Identity\.[^/]+)/'; Scopes = @('Inventory', 'Provisioning') }
