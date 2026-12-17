@@ -80,7 +80,7 @@ Playwright tests live in `tests/provisioning-ui-tests` (`npm ci`, `npx playwrigh
 Testing pitfalls:
 
 - **NSubstitute + `MockDbSetHelper`:** assign the mock `DbSet` to a variable before `.Returns(...)`. Creating a substitute inside another's `Returns` fails with `CouldNotSetReturnDueToNoLastCallException`.
-- **MSW mocks** (`src/provisioning-ui/src/mocks/handlers.ts`): match URLs with `*/api/v1/...`. The `.env` and the Playwright config use different `VITE_API_BASE_URL` values, so absolute URLs only match one of them.
+- **MSW mocks** (`src/provisioning-ui/src/mocks/handlers.ts`): match URLs with `*/api/v1/...`, so the mocks work whatever `api.baseUrl` is in `public/config/app-config.json` (the only source of the API address).
 - **Playwright auth:** `e2e/auth/auth.setup.ts` seeds MSAL with a fake signed-in user; specs under `e2e/provisioning/` run as that user, so authenticated pages need no real login.
 
 EF Core migrations (Inventory and Auth are separate contexts on the same database):

@@ -70,8 +70,6 @@ export default defineConfig({
     timeout: 120000,
     env: {
       VITE_ENABLE_MOCKS: 'true',
-      VITE_API_BASE_URL: 'http://localhost:5174/api',
-      VITE_API_VERSION: 'v1',
     }
   },
 });

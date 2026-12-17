@@ -147,7 +147,7 @@ dotnet run --project src/Workers/SmartInventory.Provisioning.Worker
 
 The API's checked-in `Hangfire:UseInternalServer` setting is `false`, so the worker is needed for provisioning, notifications and default jobs. Setting it to `true` also starts a Hangfire server in the API; that server additionally consumes the cleanup queue. Ensure an active server handles every queue in use.
 
-The UI loads runtime configuration from `src/provisioning-ui/public/config/app-config.json`, including its Entra client and tenant IDs, API client ID and redirect URLs. Configure the registration and redirect URLs for your environment. The generated API client uses `VITE_API_BASE_URL`; `VITE_ENABLE_MOCKS=true` enables mock responses during development. Start the UI with:
+The UI loads runtime configuration from `src/provisioning-ui/public/config/app-config.json`, including the API address (without `/api`), Entra client and tenant IDs, API client ID and redirect URLs. Configure the registration and redirect URLs for your environment. `VITE_ENABLE_MOCKS=true` enables mock responses during development. Start the UI with:
 
 ```powershell
 cd src/provisioning-ui

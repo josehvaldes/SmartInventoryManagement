@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-024`
+Next free ID: `KI-025`
 
 ## Provisioning
 
@@ -110,6 +110,11 @@ Source: `src/Inventory/SmartInventory.API` (`HangfireAuthorizationFilter.cs`)
 
 The filter checks only that the user is authenticated. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, it also shows the Provisioning jobs, which bypasses the `CanAccessHangfire` policy of the Provisioning dashboard. It needs a platform-level role, which the Inventory API does not have (ADR 0006).
 
+### KI-024 The recurring job schedules are hard-coded
+Source: `src/Inventory/SmartInventory.Infrastructure/HostedServices/HangfireJobRegistrationService.cs`
+
+`LowStockCheckJob` (every 5 minutes) and `ExpiredRefreshTokenCleanupJob` (daily at 03:00 UTC) have their schedules in code, so changing or disabling one in an environment needs a new build. They should come from a settings class and `appsettings.json`, as the rate limits do.
+
 ## Inventory and Provisioning
 
 ### KI-019 Unexpected errors return the exception message to the client
@@ -127,7 +132,7 @@ Source: `.github/workflows`
 - The Inventory API workflow does not run for changes to `src/Common`.
 - The Provisioning API workflow filters on `src/Provisioning/SmartProvisioning.API/Dockerfile`, which does not exist. It has no effect, because `src/Provisioning/**` covers the real file.
 
-### KI-021 `HangfireDb` is missing from the Aspire host and `.env.example`
-Source: `src/Inventory/SmartInventory.AspireAppHost/AppHost.cs`, `.env.example`
+### KI-021 `HangfireDb` is missing from the Aspire host
+Source: `src/Inventory/SmartInventory.AspireAppHost/AppHost.cs`
 
-The Inventory API needs `ConnectionStrings:HangfireDb`, but the Aspire host passes only SQL Server and Redis, and `.env.example` does not list it. Until then it must be set by hand.
+The Inventory API needs `ConnectionStrings:HangfireDb`, but the Aspire host passes only SQL Server and Redis. Until then it must be set by hand.
