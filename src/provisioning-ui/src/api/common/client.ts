@@ -1,7 +1,8 @@
 import { client } from "@/generated/api/client.gen";
+import { config } from "@/utils/appConfig";
 import { getAuthToken } from "@/utils/msalInstance";
 
-client.setConfig({ baseUrl: import.meta.env.VITE_API_BASE_URL, headers: { "x-api-key": import.meta.env.VITE_API_KEY } });
+client.setConfig({ baseUrl: config.api.baseUrl });
 
 client.interceptors.request.use(async (request) => {
   if (new URL(request.url).pathname.includes("/public/")) return request;

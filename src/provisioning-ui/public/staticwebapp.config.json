@@ -1,0 +1,12 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/config/*", "/redirect.html", "/*.{svg,js,json,ico,png}"]
+  },
+  "routes": [
+    {
+      "route": "/config/app-config.json",
+      "headers": { "Cache-Control": "no-store" }
+    }
+  ]
+}

@@ -9,10 +9,21 @@ services:
   smartinventory-api:
     image: smartinventory-api:1.0
     env_file:
-      - .env
+      - inventory.env
     environment:
       - DOTNET_SYSTEM_NET_DISABLEIPV6=1
     ports:
       - "8080:8080"
+    networks:
+      - smartinventory_network
+  
+  smartinventory-provisioning-api:
+    image: smartinventory-provisioning-api:1.0
+    env_file:
+      - provisioning.env
+    environment:
+      - DOTNET_SYSTEM_NET_DISABLEIPV6=1
+    ports:
+      - "8081:8080"
     networks:
       - smartinventory_network
