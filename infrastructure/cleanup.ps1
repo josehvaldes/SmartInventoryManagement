@@ -21,11 +21,12 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # In deletion order: an environment can only be deleted once its apps and jobs are gone.
+# The environment goes last because Azure takes 10 to 30 minutes to delete it.
 $TypesToDelete = @(
     'Microsoft.App/jobs'
     'Microsoft.App/containerApps'
-    'Microsoft.App/managedEnvironments'
     'Microsoft.Sql/servers'              # also deletes its databases
+    'Microsoft.App/managedEnvironments'
 )
 
 $subscription = az account show --query name --output tsv
@@ -52,7 +53,8 @@ if (-not $PSCmdlet.ShouldProcess("$($ids.Count) resources in '$ResourceGroup' ($
 }
 
 foreach ($id in $ids) {
-    Write-Host "Deleting $(($id -split '/providers/')[-1]) ..."
+    $note = if ($id -like '*/managedEnvironments/*') { ' (usually 10 to 30 minutes)' } else { '' }
+    Write-Host "Deleting $(($id -split '/providers/')[-1])$note ..."
     az resource delete --ids $id --output none
     if ($LASTEXITCODE -ne 0) { throw "Could not delete $id. Fix the cause and run the script again." }
 }
