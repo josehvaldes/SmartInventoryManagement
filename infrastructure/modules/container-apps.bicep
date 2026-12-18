@@ -134,6 +134,11 @@ resource redisConnectionString 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = 
 resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: apiAppName
   location: location
+  // The secrets below are read by URL, which Bicep does not see as a dependency: wait for the Redis one
+  // (the SQL one comes from sql-server.bicep, which main.bicep deploys first).
+  dependsOn: [
+    redisConnectionString
+  ]
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {

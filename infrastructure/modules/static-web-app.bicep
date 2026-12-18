@@ -1,5 +1,5 @@
 // 8. Static Web App: hosts the Provisioning UI. Kept by cleanup.ps1, so its address never changes.
-// This creates an empty site; infrastructure/publish-ui.ps1 uploads the UI.
+// This creates an empty site; the deploy job of .github/workflows/ci-provisioning-ui.yml uploads the UI.
 
 @description('Region of the site\'s management data. The Free plan is only offered in a few regions; the files are served worldwide.')
 param location string

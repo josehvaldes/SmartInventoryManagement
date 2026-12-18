@@ -101,6 +101,10 @@ module ui 'modules/static-web-app.bicep' = {
 
 module containerApps 'modules/container-apps.bicep' = {
   name: 'container-apps'
+  // The API and the migration job read sql-connection-string, which the sql module writes.
+  dependsOn: [
+    sql
+  ]
   params: {
     location: location
     environmentName: 'cae-${nameSuffix}'
