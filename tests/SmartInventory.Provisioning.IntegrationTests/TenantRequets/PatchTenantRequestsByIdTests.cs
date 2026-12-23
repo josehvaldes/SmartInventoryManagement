@@ -16,7 +16,7 @@ using Xunit;
 namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
 {
     [Collection("Integration")]
-    public class PatchTenantRequestsById(IntegrationTestFixture fixture) : IntegrationTest(fixture)
+    public class PatchTenantRequestsByIdTests(IntegrationTestFixture fixture) : IntegrationTest(fixture)
     {
         private const string TestUserId = "11111111-1111-1111-1111-111111111111";
         private List<TenantRequest> _tenantRequests = null!;

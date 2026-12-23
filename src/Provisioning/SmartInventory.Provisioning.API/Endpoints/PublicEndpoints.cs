@@ -10,6 +10,7 @@ using SmartInventory.Provisioning.Application.Features.TenantInvitations.Command
 using SmartInventory.Provisioning.Application.Features.TenantRequests.Commands.CreateTenantRequest;
 using SmartInventory.Provisioning.Contracts.Requests;
 using SmartInventory.Provisioning.Contracts.Responses;
+using SmartInventory.Provisioning.Application.Features.TenantSetup.Commands;
 
 namespace SmartInventory.Provisioning.API.Endpoints
 {
@@ -79,6 +80,26 @@ namespace SmartInventory.Provisioning.API.Endpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status410Gone)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .AllowAnonymous();
+
+            app.MapPost("/public/tenantsetup", async (
+                IMediator mediator, 
+                [FromBody] TenantSetupRequest request, 
+                IValidator<TenantSetupRequest> validator, 
+                CancellationToken cancellationToken) =>
+            {
+                var validationResult = await validator.ValidateAsync(request, cancellationToken);
+                validationResult.ThrowIfInvalid();
+
+                var command = new TenantSetupCommand(request.Code.Trim(), request.OwnerName, request.TenantUsername, request.Password);
+                var result = await mediator.Send(command);
+                
+                return TypedResults.Ok(result.Adapt<TenantSetupResponse>());
+
+            }).WithName("TenantSetup")
+            .Produces<TenantSetupResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .AllowAnonymous();
         }

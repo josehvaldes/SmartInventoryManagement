@@ -17,6 +17,41 @@ namespace SmartInventory.Domain.Identity
 
         public bool IsActive { get; set; }
 
-        public List<UserRole> UserRoles { get; set; } = [];
+        private User()
+        {
+        }
+
+        public static User CreateActive(string name, string username, string email, string passwordHash, Guid tenantId)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("A name is required.", nameof(name));
+            }
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                throw new ArgumentException("A username is required.", nameof(username));
+            }
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new ArgumentException("An email is required.", nameof(email));
+            }
+            if (string.IsNullOrWhiteSpace(passwordHash))
+            {
+                throw new ArgumentException("A password hash is required.", nameof(passwordHash));
+            }
+            if (tenantId == Guid.Empty)
+            {
+                throw new ArgumentException("A tenant id is required.", nameof(tenantId));
+            }
+            return new User
+            {
+                Id = Guid.NewGuid(),
+                Name = name,
+                Username = username,
+                Email = email,
+                PasswordHash = passwordHash,
+                IsActive = true
+            };
+        }
     }
 }

@@ -40,7 +40,7 @@ namespace SmartInventory.Infrastructure.Data.Configurations
                 .HasConstraintName("FK_TenantMemberships_Tenants")
                 .OnDelete(DeleteBehavior.Cascade);
                         
-            builder.HasOne<User>()
+            builder.HasOne<User>( a => a.User)
                 .WithMany()
                 .HasForeignKey(m => m.UserId)
                 .HasConstraintName("FK_TenantMemberships_Users")

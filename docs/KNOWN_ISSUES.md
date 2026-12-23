@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-025`
+Next free ID: `KI-026`
 
 ## Provisioning
 
@@ -34,6 +34,11 @@ Expiration is lazy: a request becomes `Expired` only when someone opens the link
 Source: [feature 0002](features/0002-invite-tenant-owner.md)
 
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
+
+### KI-025 Concurrent tenant setup submissions return `500`
+Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup/Commands/TenantSetupCommandHandler.cs`, feature 0005
+
+The handler checks that the slug, username and email are free before it saves. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which `GlobalExceptionHandler` does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each setup is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
 
 ### KI-022 The Provisioning `/metrics` endpoint is public
 Source: [feature 0003](features/0003-implement-authorization-policies.md)
@@ -80,10 +85,10 @@ Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCo
 
 `User.IsActive` is never checked, at login, on refresh or on each request. Only the tenant membership and the tenant status are checked, so a user is blocked by deactivating their memberships, not their account.
 
-### KI-013 The role policies are not applied, and they check the global role
-Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`
+### KI-013 The tenant role policies are not applied to the Inventory endpoints
+Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005
 
-`AdminOnly` and `ManagerOnly` are registered but no endpoint uses them: any active member of a tenant can create and delete its products and warehouses and reduce its stock. The policies also use `RequireRole`, which reads the user's global roles, not the role in the current tenant (`tenantrole` claim). Applied as they are, a global `Admin` who is only a `Member` of a tenant would get admin rights in it.
+The `AdminOnly`, `Operator` and `Member` policies check the role in the current tenant (`tenantrole` claim, from `TenantMembership.Role`), but no endpoint uses them: the controllers only have `[Authorize]`. Any active member of a tenant, whatever their role, can create and delete its products and warehouses and reduce its stock. A later feature must decide which policy each endpoint needs and apply it.
 
 ### KI-014 Concurrent stock reductions can lose an update
 Source: `src/Inventory/SmartInventory.Infrastructure/Data/Configurations/StockConfiguration.cs`

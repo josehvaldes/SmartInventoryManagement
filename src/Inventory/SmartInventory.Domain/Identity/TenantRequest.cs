@@ -33,6 +33,8 @@ namespace SmartInventory.Domain.Identity
 
         public DateTime CreatedAt { get; private set; }
 
+        public DateTime? CompletedAt { get; private set; }
+
         // Null until the invitation job creates it, after the request is accepted (Feature 0002).
         public TenantInvitation? Invitation { get; private set; }
 
@@ -41,6 +43,8 @@ namespace SmartInventory.Domain.Identity
         public string? DecidedBy { get; private set; }
         public DateTime? DecidedAt { get; private set; }
         public string? DecisionReason { get; private set; }
+
+        public Guid? TenantId { get; private set; }  // Set when the request is accepted and the tenant is created.
 
         private TenantRequest()
         {
@@ -91,6 +95,20 @@ namespace SmartInventory.Domain.Identity
                     Status = newStatus;
                     break;
             }
+        }
+
+        public void Complete(Guid tenantId)
+        {
+            var newStatus = TenantRequestStatus.Completed;
+            if (!CanTransition(Status, newStatus))
+            {
+                throw new InvalidStatusTransitionException(Id, Status, newStatus);
+            }
+
+            TenantId = tenantId;
+            Status = TenantRequestStatus.Completed;
+            CompletedAt = DateTime.UtcNow;
+            // No domain event is raised here: the tenant and user are created in the command handler, not in this aggregate.
         }
 
         /// <summary>
@@ -198,6 +216,7 @@ namespace SmartInventory.Domain.Identity
                 Status = this.Status,
                 ErrorMessage = this.ErrorMessage,
                 CreatedAt = this.CreatedAt,
+                CompletedAt = this.CompletedAt,
                 DecidedById = this.DecidedById,
                 DecidedBy = this.DecidedBy,
                 DecidedAt = this.DecidedAt,

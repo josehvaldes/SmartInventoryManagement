@@ -1,7 +1,7 @@
 # ADR 0002: Multi-Tenant Isolation Model (Pool with Shared Database + TenantId)
 
 ## Status:
-Accepted
+Accepted. The global `Role`/`UserRole` entities are superseded (see "Changes after this ADR").
 
 ## Date:
 2026-11-14
@@ -211,3 +211,11 @@ The remaining milestones are scoped here only as **pointers**, so each future AD
 - `TenantRole` enum values are `Admin = 1`, `Manager = 2`, `Member = 3`. Mirrors the existing enum-numbering convention used in `SmartInventory.Domain/Enums/`.
 - No `Tenant` audit fields (`CreatedBy`, `UpdatedBy`) yet — `Tenant` is created by the provisioning flow (M7 / ADR 0006), not by an HTTP request from a logged-in user. We add audit fields in ADR 0006 if needed.
 - The existing `BaseEntity` only carries domain events; it does **not** gain a `TenantId`. Tenant scoping is opt-in via a new `ITenantEntity` marker interface introduced in M3 (ADR 0004). This keeps non-tenant-scoped global entities (e.g. lookup tables if any are added later) explicitly outside the filter.
+
+## Changes after this ADR
+
+### Global `Role`/`UserRole` removed (2026-12-23, feature 0005)
+
+This ADR kept the global `Role`/`UserRole` entities for platform-level concerns. [ADR 0006](./0006-tenant-provisioning.md) moved platform administration to the Provisioning API with Entra ID app roles, so they no longer had a purpose, and [feature 0005](../features/0005-tenant-setup-form.md) removed the entities and their tables.
+
+`TenantMembership.Role` is now the only role model of the Inventory API. The mentions of the global `Role`/`UserRole` in the "Decision" section are historical.

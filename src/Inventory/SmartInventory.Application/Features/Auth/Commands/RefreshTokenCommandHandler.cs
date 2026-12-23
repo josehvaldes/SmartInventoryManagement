@@ -21,10 +21,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
         public async Task<LoginResponse> Handle(RefreshTokenCommand cmd, CancellationToken ct)
         {
             var existing = await db.RefreshTokens
-                .Include(rt => rt.User)
-                    .ThenInclude(u => u.UserRoles)
-                    .ThenInclude(ur => ur.Role)
-                .FirstOrDefaultAsync(rt => rt.Token == cmd.RefreshToken, ct);
+                .Include(rt => rt.User).FirstOrDefaultAsync(rt => rt.Token == cmd.RefreshToken, ct);
 
             if (existing is null || existing.ExpiresAt <= DateTime.UtcNow)
             {
@@ -57,8 +54,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
             }
 
 
-            var roles = existing.User.UserRoles.Select(ur => ur.Role.Name);
-            var newAccessToken = jwt.GenerateAccessToken(existing.User, tenantMembership, roles);
+            var newAccessToken = jwt.GenerateAccessToken(existing.User, tenantMembership);
             var (newRefreshTokenValue, newRefreshTokenExpiry) = jwt.GenerateRefreshToken();
 
             existing.ReplacedByToken = newRefreshTokenValue;
