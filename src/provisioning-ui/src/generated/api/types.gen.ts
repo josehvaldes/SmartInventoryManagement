@@ -11,6 +11,10 @@ export type AcceptTenantInvitationRequest = {
 export type AcceptTenantInvitationResponse = {
     tenantRequestId?: string;
     status?: string;
+    tenantName?: string;
+    slug?: string;
+    ownerName?: string;
+    ownerEmail?: string;
 };
 
 export type CreateTenantRequest = {
@@ -69,6 +73,25 @@ export type TenantRequestResponse = {
     decidedAt?: null | string;
     decisionReason?: null | string;
     links?: Array<Link>;
+};
+
+export type TenantSetupRequest = {
+    code?: string;
+    tenantUsername?: string;
+    ownerName?: string;
+    password?: string;
+    confirmPassword?: string;
+};
+
+export type TenantSetupResponse = {
+    tenantId?: string;
+    userId?: string;
+    role?: string;
+    tenantStatus?: string;
+    tenantName?: string;
+    tenantSlug?: string;
+    tenantUsername?: string;
+    tenantOwnerEmail?: string;
 };
 
 export type UpdateTenantRequestStatusRequest = {
@@ -140,6 +163,39 @@ export type AcceptTenantInvitationResponses = {
 };
 
 export type AcceptTenantInvitationResponse2 = AcceptTenantInvitationResponses[keyof AcceptTenantInvitationResponses];
+
+export type TenantSetupData = {
+    body: TenantSetupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/tenantsetup';
+};
+
+export type TenantSetupErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: HttpValidationProblemDetails;
+};
+
+export type TenantSetupError = TenantSetupErrors[keyof TenantSetupErrors];
+
+export type TenantSetupResponses = {
+    /**
+     * OK
+     */
+    200: TenantSetupResponse;
+};
+
+export type TenantSetupResponse2 = TenantSetupResponses[keyof TenantSetupResponses];
 
 export type GetTenantRequestsData = {
     body?: never;

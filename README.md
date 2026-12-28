@@ -44,10 +44,11 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Stock: query by product | 🔲 query written, no endpoint |
 | Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
 | Auth: Provisioning role-based authorization with Entra app roles (API and UI) | ✅ |
-| Auth: Inventory role-based authorization | 🔲 pending; any authenticated tenant member is allowed |
+| Auth: Inventory role-based authorization | 🔲 tenant role policies exist but no endpoint uses them; any authenticated tenant member is allowed |
 | Tenant isolation and tenant-scoped inventory access | ✅ |
 | Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
 | Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |
+| Provisioning: tenant setup by the owner: tenant, admin account and membership (API and UI) | ✅ only for owners without an existing account |
 | Provisioning: create the tenant and its first membership after the invitation is accepted | 🔲 pending |
 | Provisioning: membership management, resend or revoke invitations | 🔲 pending |
 | Low-stock check job (Hangfire recurring job) | 🔲 scaffolded, logic pending |
@@ -220,7 +221,6 @@ GitHub Actions has separate workflows for [Inventory API](.github/workflows/ci-s
 
 - [Architecture](docs/architecture/smart-inventory-architecture.md)
 - [Domain model](docs/architecture/smart-inventory-domain.md)
-- [Database schema script](scripts/database/schema.sql)
 - [Architecture decision records](docs/adr)
 - [CI/CD](docs/ci.md)
 - [Known issues and technical debt](docs/KNOWN_ISSUES.md)

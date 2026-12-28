@@ -100,6 +100,7 @@ namespace SmartInventory.Provisioning.API.Endpoints
             }).WithName("TenantSetup")
             .Produces<TenantSetupResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .AllowAnonymous();
         }

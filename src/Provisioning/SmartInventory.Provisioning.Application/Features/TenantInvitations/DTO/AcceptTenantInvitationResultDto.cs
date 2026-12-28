@@ -10,7 +10,23 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.DTO
         // TenantRequestStatus after the acceptance attempt, as text.
         public string Status { get; set; } = string.Empty;
 
+        // The name of the tenant.
+        public string TenantName { get; set; } = string.Empty;
+        
+        // The slug of the tenant.
+        public string Slug { get; set; } = string.Empty;
+        
+        // The name of the tenant owner.
+        public string OwnerName { get; set; } = string.Empty;
+        
+        // The email of the tenant owner.
+        public string OwnerEmail { get; set; } = string.Empty;
+
+
         // Not part of the response: the endpoint turns it into the HTTP status code.
         public InvitationAcceptanceResult Result { get; set; }
+
+        
+
     }
 }

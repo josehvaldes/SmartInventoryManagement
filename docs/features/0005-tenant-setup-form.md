@@ -38,7 +38,7 @@ Field rules (API validator on the contract, Application validator on the command
 
 - Username: required, 3 to 100 characters, letters, digits, `.`, `-` and `_`.
 - Name: required, at most 100 characters.
-- Password: required, 12 to 128 characters, no composition rules (NIST SP 800-63B). Confirm Password must be equal; it is checked by the UI and the API validator and is not passed to the command.
+- Password: required, 12 to 128 characters, no composition rules (NIST SP 800-63B). Confirm Password must be equal; it is checked by the UI and the API validator, and is not passed to the command.
 - The column lengths come from `UserConfiguration` (`Username`, `Name` and `Email` are 100).
 
 ### 2. Identifying the owner
@@ -52,40 +52,38 @@ The setup endpoint is public: the owner is not an Entra user (feature 0002). The
 
 ### 3. Tenant creation is one transaction
 
-`POST /api/v1/public/tenantsetup` (in `PublicEndpoints.cs`, `.AllowAnonymous()`) with body `{ code, username, name, password, confirmPassword }`.
+`POST /api/v1/public/tenantsetup` (in `PublicEndpoints.cs`, `.AllowAnonymous()`) with body `{ code, tenantUsername, ownerName, password, confirmPassword }`.
 
-`SetupTenantCommand` + handler + validator in `Application/Features/TenantSetup/Commands/SetupTenant`. The command implements `ISensitiveRequest`, so `LoggingBehavior` does not log its content. The password is never logged nor put in an exception message.
+`TenantSetupCommand` + handler + validator in `Application/Features/TenantSetup/Commands`. The command implements `ISensitiveRequest`, so `LoggingBehavior` does not log its content. The password is never logged nor put in an exception message.
 
 The handler, in one unit of work:
 
-1. Loads the request by the code hash (see 2).
-2. Checks that no tenant uses the slug and no user uses the username or the email. A conflict returns `409` with the name of the field, never its value. A taken email means that the owner already has an account, which this feature does not support (see 10).
-3. Creates the `Tenant` (`Tenant.Create(name, slug, utcNow)`, status `Active`).
+1. Loads the request by the code hash (see 2) and checks that the invitation is accepted and that the setup is not already completed. This runs before the slug check: after a completed setup the tenant exists, and the owner would be told that the slug is taken.
+2. Checks that no tenant uses the slug and no user uses the username or the email. A conflict returns `409` with the name of the field in the `field` property of the problem details (`slug`, `username`, `email`, or `status` when the setup is already completed), never its value. A taken email means that the owner already has an account, which this feature does not support (see 10).
+3. Creates the `Tenant` (`Tenant.Create(name, slug)`, status `Provisioning`) and moves it to `Active` with `UpdateStatus`.
 4. Creates the `User` with `PasswordHash` from `IPasswordHasher<User>` and `IsActive = true`.
-5. Creates the `TenantMembership` (`TenantMembership.Create(tenantId, userId, TenantRole.Admin, utcNow)`, active).
-6. Calls `tenantRequest.CompleteSetup(tenantId)`: `Provisioning → Completed` and sets `TenantRequest.TenantId`.
+5. Creates the `TenantMembership` (`TenantMembership.Create(tenantId, userId, TenantRole.Admin)`, active).
+6. Calls `tenantRequest.Complete(tenantId)`: `Provisioning → Completed`, and sets `TenantRequest.TenantId` and `CompletedAt`. It also removes the cached request.
 
 `UnitOfWorkBehavior` saves everything in one `SaveChangesAsync`, so a failure leaves nothing behind and the owner can submit again. The entities have preset Guid keys, so they are added with `DbSet.Add` (see the EF Core convention in `CLAUDE.md`).
 
 The steps run in the request, not in a Hangfire job. ADR 0006 §5 asks for a workflow that is retryable, idempotent and does not leave partial state; a single transaction meets that for these three inserts. `IProvisionTenantRequestJob` stays unimplemented, for later steps that need background work (default tenant data, a welcome email). ADR 0006 leaves the step orchestration to the implementation, so no ADR change is needed.
 
-- Submitting again after success: the request is `Completed`, the transition is refused and the API returns `409`.
+- Submitting again after success: the request is `Completed` and the API returns `409` with `field: "status"`.
 - Two concurrent submissions: the unique indexes on `Tenants.Slug`, `Users.Username`, `Users.Email` and `TenantMemberships(TenantId, UserId)` keep the data consistent; the second one fails with `500`. This is recorded in `docs/KNOWN_ISSUES.md`.
 
 Responses:
 
-- `200` with `{ tenantId, tenantName, slug, username, email, role }`.
+- `200` with `{ tenantId, userId, role, tenantStatus, tenantName, tenantSlug, tenantUsername, tenantOwnerEmail }`.
 - `404` unknown code; `409` request not `Provisioning`, invitation not accepted, or slug/username/email already used; `422` validation errors.
 
 Password hashing: Provisioning registers `IPasswordHasher<User>` with `PasswordHasher<User>` (`Microsoft.Extensions.Identity.Core`), the same implementation the Inventory API uses, so the owner can log in to the Inventory API with that password.
 
 ### 4. Domain changes for the setup
 
-- `Tenant.Create(string name, string slug, DateTime utcNow)`: status `Active`.
-- `TenantMembership.Create(Guid tenantId, Guid userId, TenantRole role, DateTime utcNow)`: `IsActive = true`, `JoinedAt = utcNow`.
-- `TenantRequest.CompleteSetup(Guid tenantId, DateTime utcNow)`: throws `InvalidInvitationStateException` if the invitation is not accepted; the `Provisioning → Completed` transition goes through `UpdateStatus` and a private method, like the other transitions. The transition table is unchanged.
- ** Implementation note:** Calling `UpdateStatus` is enought. The invitation verrification is done in the Handler. We can't send the just tenantId to the TenantRequest. We would have to send the Invitation entity, or create a Domain Service, which are unnecessary.
- 
+- `Tenant.Create(string name, string slug)`: status `Provisioning`. `Tenant.UpdateStatus` has a table of allowed transitions.
+- `TenantMembership.Create(Guid tenantId, Guid userId, TenantRole role)`: `IsActive = true`, `JoinedAt` is the current UTC time.
+- `TenantRequest.Complete(Guid tenantId)`: the `Provisioning → Completed` transition; it sets `TenantId` and `CompletedAt`. It is the only way to complete a request: `UpdateStatus(Completed)` throws, because it could not record the tenant. The handler checks that the invitation is accepted. The transition table is unchanged.
 - `TenantRequest.TenantId` (`Guid?`): the tenant created from the request. An `AuthDbContext` migration adds the column.
 
 - `User.CreateActive(name, username, email, passwordHash)`: no `tenantId` parameter. A user does not belong to a tenant; the link is the `TenantMembership`, and a user can have several.
@@ -106,10 +104,10 @@ This feature removes them:
 
 - Domain: delete `Role` and `UserRole`, and the `User.UserRoles` navigation.
 - Persistence: remove `Roles` and `UserRoles` from `IAuthDbContext` and `AuthDbContext`, delete `RoleConfiguration` and `UserRoleConfiguration`, and remove the `UserRoles` relationship from `UserConfiguration`.
-- Migration: add an `AuthDbContext` migration that drops `Auth.UserRoles` and `Auth.Roles`, and remove both tables from `scripts/database/schema.sql`.
+- Migration: add an `AuthDbContext` migration that drops `Auth.UserRoles` and `Auth.Roles`. `scripts/database/schema.sql` is deleted: the EF Core migrations are the source of truth for the schema.
 - Authentication: `LoginCommandHandler` and `RefreshTokenCommandHandler` stop loading `UserRoles`, and `JwtTokenService.GenerateAccessToken` loses its `roles` parameter. The access token no longer contains `ClaimTypes.Role` claims.
 - Integration tests: `TestAuthHandler` in `SmartInventory.IntegrationTests` stops adding `ClaimTypes.Role = "Admin"` and adds a `tenantrole` claim. This changes existing test infrastructure only; no integration test is added. The existing integration tests must keep passing.
-- Seeds: no change. The seeder only sets `TenantMembership.Role` (`seeds/SmartInventory.Seeds/Data/tenant_memberships.json`).
+- Seeds: `UserSeeder` creates the users with `User.CreateActive`, because `User` has a private constructor, and there are new seeders for tenant requests and invitations. Roles do not change: the seeder only sets `TenantMembership.Role` (`seeds/SmartInventory.Seeds/Data/tenant_memberships.json`).
 
 Provisioning is not affected: its `ClaimTypes.Role` claims are Entra app roles and do not come from these tables.
 
@@ -138,7 +136,7 @@ The policies are **not** applied to the Inventory endpoints in this feature (see
 	- status `Completed` → "This tenant is already set up";
 	- the expired and invalid cases stay as in feature 0002.
 - On submit it posts to `tenantsetup` with the `code` it kept. Server errors are shown on the form: `409` with the field that is taken, `422` with the field errors. When the field is the email, the form says: "An account with this email already exists. Setting up a tenant with an existing account is not supported yet."
-- On success it navigates to `TenantRegistrationComplete`, which shows the tenant name, slug, username, email and role, and explains that the owner signs in to the Inventory API with that slug. The data comes from the POST response (router state); there is no GET, so reloading the page shows "This tenant is already set up" through the welcome page.
+- On success it navigates to `TenantRegistrationComplete`, which shows the tenant name, slug, username, email and role, and explains that the owner signs in to the Inventory API with that slug. The data comes from the POST response (router state); there is no GET. Reloading the page keeps the data (the router state is in the browser history), opening it directly goes to the home page, and opening the invitation link again shows "This tenant is already set up".
 - MSW handlers: `tenantsetup` (success, `409`) and the extended `acceptinvitation` response, matched with `*/api/v1/...`.
 
 ### 9. ADR and known issues
@@ -165,8 +163,8 @@ This feature only keeps the way open for 0006: users are not tied to a tenant (s
 
 ## Implementation slices
 
-1. **Inventory roles**: remove `Role`/`UserRole`, their configurations and the `User.UserRoles` navigation; `AuthDbContext` migration dropping the tables; `schema.sql`; login, refresh token and `JwtTokenService` without global roles; `AdminOnly`/`Operatpr`/`Member` on the `tenantrole` claim; `TestAuthHandler`; ADR 0002 and KI-013 updated; unit tests.
-2. **Provisioning domain + application**: `Tenant.Create`, `TenantMembership.Create`, `TenantRequest.CompleteSetup` and `TenantId` with its migration; `SetupTenantCommand`, handler and validator; `IPasswordHasher<User>` registration; the extended `AcceptTenantInvitation` result; the `409` mapping in `GlobalExceptionHandler`; unit tests.
+1. **Inventory roles**: remove `Role`/`UserRole`, their configurations and the `User.UserRoles` navigation; `AuthDbContext` migration dropping the tables; `schema.sql` deleted; login, refresh token and `JwtTokenService` without global roles; `AdminOnly`/`Operator`/`Member` on the `tenantrole` claim; `TestAuthHandler`; ADR 0002 and KI-013 updated; unit tests.
+2. **Provisioning domain + application**: `Tenant.Create`, `TenantMembership.Create`, `TenantRequest.Complete` and `TenantId` with its migration; `TenantSetupCommand`, handler and validator; `IPasswordHasher<User>` registration; the extended `AcceptTenantInvitation` result; the `409` mapping in `GlobalExceptionHandler`; unit tests.
 3. **Provisioning API**: `POST /api/v1/public/tenantsetup`, contract request/response and validator, Mapster mappings, extended `AcceptTenantInvitationResponse`; build the API, run `npm run generate:contracts`, commit the OpenAPI JSON and the generated client; unit tests; known issue for concurrent submissions.
 4. **UI**: the form in `TenantProvisioningWelcome.tsx`, the `TenantRegistrationComplete` page, the API hook, MSW handlers, Playwright tests for the form and the completion page.
 
@@ -174,7 +172,7 @@ This feature only keeps the way open for 0006: users are not tied to a tenant (s
 - [ ] The `Role`/`UserRole` entities, their tables and all their references are removed, and the access token has no `ClaimTypes.Role` claim.
 - [ ] `AdminOnly` and `Operator` and `Member` authorize from the `tenantrole` claim.
 - [ ] Submitting the form with a valid code creates an `Active` tenant, an active user and an `Admin` membership, and moves the request to `Completed`, all in one transaction.
-- [ ] The owner can log in to the Inventory API with the new username and password and the tenant slug.
+- [ ] The owner can log in to the Inventory API with the new username and password and the tenant slug. *(The automated test is deferred, see S12.)*
 - [ ] Submitting again, or using a taken slug, username or email, returns `409` and changes nothing.
 - [ ] The form in `TenantProvisioningWelcome.tsx` shows the tenant data and the owner email read-only, and after success the `TenantRegistrationComplete` page shows the new tenant.
 
@@ -190,14 +188,14 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 | S2 | 1 | A principal with `tenantrole = Manager` | `Operator` and `AdminOnly` are evaluated | `Operator` succeeds, `AdminOnly` fails | Unit |
 | S3 | 1 | A principal with `tenantrole = Member` | `Operator` is evaluated | It fails | Unit |
 | S4 | 1 | An existing user with a membership | They log in and refresh the token | Both succeed without the removed tables | Integration |
-| S5 | 2 | A `Provisioning` request with an accepted invitation | `CompleteSetup` is called | The status is `Completed` and `TenantId` is set | Unit |
-| S6 | 2 | A request that is not `Provisioning` | `CompleteSetup` is called | `InvalidStatusTransitionException` is thrown | Unit |
-| S7 | 2 | A valid code and free slug, username and email | `SetupTenantCommand` is handled | A tenant, a user with a hashed password and an `Admin` membership are added, and the request is `Completed` | Unit |
-| S8 | 2 | An unknown code | `SetupTenantCommand` is handled | `EntityNotFoundException` | Unit |
-| S9 | 2 | A username or email already used | `SetupTenantCommand` is handled | A conflict naming the field, and nothing is added | Unit |
-| S10 | 2 | A request already `Completed` | `SetupTenantCommand` is handled | A conflict, and nothing is added | Unit |
+| S5 | 2 | A `Provisioning` request with an accepted invitation | `Complete` is called | The status is `Completed` and `TenantId` is set | Unit |
+| S6 | 2 | A request that is not `Provisioning` | `Complete` is called | `InvalidStatusTransitionException` is thrown | Unit |
+| S7 | 2 | A valid code and free slug, username and email | `TenantSetupCommand` is handled | A tenant, a user with a hashed password and an `Admin` membership are added, and the request is `Completed` | Unit |
+| S8 | 2 | An unknown code | `TenantSetupCommand` is handled | `EntityNotFoundException` | Unit |
+| S9 | 2 | A username or email already used | `TenantSetupCommand` is handled | A conflict naming the field, and nothing is added | Unit |
+| S10 | 2 | A request already `Completed` | `TenantSetupCommand` is handled | A conflict, and nothing is added | Unit |
 | S11 | 3 | A request body with a short password, mismatched confirmation or invalid username | The API validator runs | It fails on that field | Unit |
-| S12 | 3 | A valid code | `POST tenantsetup` | `200` with the tenant and owner data; the owner can log in to the Inventory API | Integration |
+| S12 | 3 | A valid code | `POST tenantsetup` | `200` with the tenant and owner data. *Deferred:* the owner can log in to the Inventory API | Integration |
 | S13 | 3 | The same code after success | `POST tenantsetup` again | `409` | Integration |
 | S14 | 4 | An accepted invitation (mocked) | The owner opens the activation link | The form shows the tenant name, slug and email read-only, and the role `Admin` | E2E |
 | S15 | 4 | The form filled in | The owner submits it | The completion page shows the tenant and owner data | E2E |
@@ -207,6 +205,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 ## Tests
 - Unit: S1–S3 in `tests/SmartInventory.UnitTests`; S5–S11 in `tests/SmartInventory.Provisioning.UnitTests`. Existing tests that build tokens or users with roles are updated.
 - Integration: S4, S12 and S13 are written by the developer after the slices.
+- Deferred from S12: the login of the new owner to the Inventory API. It belongs to the Inventory tests, not to Provisioning, so this feature only tests that the setup stores a valid password hash.
 - E2E: S14–S17 in `tests/provisioning-ui-tests/e2e/public`, with mocked API responses.
 
 ## Definition of done
@@ -234,5 +233,5 @@ Answer: the Inventory endpoints remain without authorization policies for now. A
 
 
 ## Implementation notes Not included in the previous specification document
-- A new `Datetime CompletedAt` property was added to the TenantRequests and added to EF in a new migration step `AddCompletedAtToTenantRequest`
-- the scripts/database/schema.sql has been delete since the main source of trust is the code.
+- A new `Datetime CompletedAt` property was added to the TenantRequests and added to EF in a new migration step `AddCompletedAtAndTenantIdToTenantRequest`
+- the scripts/database/schema.sql has been deleted since the main source of trust is the code.

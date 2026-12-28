@@ -53,7 +53,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
         {
             var request = CreateInStatus(from);
 
-            request.UpdateStatus(to, Admin, "a reason");
+            Move(request, to);
 
             request.Status.Should().Be(to);
         }
@@ -167,6 +167,61 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             request.DecidedAt.Should().BeNull();
         }
 
+        [Fact]
+        public void Should_RecordTenant_When_Completed()
+        {
+            var request = CreateInStatus(TenantRequestStatus.Provisioning);
+            var tenantId = Guid.NewGuid();
+
+            request.Complete(tenantId);
+
+            request.Status.Should().Be(TenantRequestStatus.Completed);
+            request.TenantId.Should().Be(tenantId);
+            request.CompletedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+        }
+
+        [Theory]
+        [InlineData(TenantRequestStatus.Requested)]
+        [InlineData(TenantRequestStatus.Invited)]
+        [InlineData(TenantRequestStatus.Completed)]
+        [InlineData(TenantRequestStatus.Rejected)]
+        [InlineData(TenantRequestStatus.Expired)]
+        public void Should_ThrowInvalidStatusTransition_When_CompletedAndNotProvisioning(TenantRequestStatus status)
+        {
+            var request = CreateInStatus(status);
+            var tenantId = request.TenantId;
+
+            var act = () => request.Complete(Guid.NewGuid());
+
+            act.Should().Throw<InvalidStatusTransitionException>();
+            request.Status.Should().Be(status);
+            request.TenantId.Should().Be(tenantId);
+        }
+
+        [Fact]
+        public void Should_Throw_When_CompletedThroughUpdateStatus()
+        {
+            var request = CreateInStatus(TenantRequestStatus.Provisioning);
+
+            var act = () => request.UpdateStatus(TenantRequestStatus.Completed);
+
+            act.Should().Throw<InvalidOperationException>();
+            request.Status.Should().Be(TenantRequestStatus.Provisioning);
+        }
+
+        // Completing has its own method because it needs the created tenant.
+        private static void Move(TenantRequest request, TenantRequestStatus to)
+        {
+            if (to == TenantRequestStatus.Completed)
+            {
+                request.Complete(Guid.NewGuid());
+            }
+            else
+            {
+                request.UpdateStatus(to, Admin, "a reason");
+            }
+        }
+
         private static TenantRequest CreateRequest() =>
             TenantRequest.Create("Test Tenant", "test-tenant", "John Doe", "john@test.com", "1234567890");
 
@@ -185,7 +240,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
             };
             foreach (var next in path)
             {
-                request.UpdateStatus(next, Admin, "setup");
+                Move(request, next);
             }
             return request;
         }

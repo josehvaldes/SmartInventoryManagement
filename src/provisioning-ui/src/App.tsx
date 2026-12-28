@@ -11,6 +11,8 @@ import { WelcomePage } from '@/features/public/default/WelcomePage';
 import { RequestTenantForm } from '@/features/public/tenant-request';
 import { TenantProvisioningWelcome } from '@/features/public/provisioning';
 import { RequestedTenantRequestsPage } from '@/features/administrative/requested-tenant-requests';
+import { TenantRegistrationComplete } from '@/features/public/provisioning/components/TenantRegistrationComplete';
+
 function App() {
   
   return (
@@ -18,6 +20,7 @@ function App() {
       <Route path="/" element={<WelcomePage />} />
       {/* Public: the tenant owner opens it from the invitation email and is not an Entra user. */}
       <Route path="/provisioning" element={<TenantProvisioningWelcome />} />
+      <Route path="/provisioning/complete" element={<TenantRegistrationComplete />} />
       <Route element={<RequestLayout />}>
         <Route path="/request-tenant" element={<RequestTenantForm/>} />
         <Route path="/request-submitted" element={<><div>Request Submitted Page</div></>} />

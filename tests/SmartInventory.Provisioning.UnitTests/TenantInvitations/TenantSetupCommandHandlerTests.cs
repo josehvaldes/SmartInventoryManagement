@@ -5,8 +5,11 @@ using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Exceptions;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Provisioning.Application.Common.Cache;
 using SmartInventory.Provisioning.Application.Common.Exceptions;
+using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Application.Common.Security;
+using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
 using SmartInventory.Provisioning.Application.Features.TenantSetup.Commands;
 using SmartInventory.UnitTests.Common;
 using Xunit;
@@ -21,6 +24,8 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
 
         private readonly IAuthDbContext _db = Substitute.For<IAuthDbContext>();
         private readonly IPasswordHasher<User> _hasher = Substitute.For<IPasswordHasher<User>>();
+        private readonly ICacheKeyFactory _cacheKeyFactory = Substitute.For<ICacheKeyFactory>();
+        private readonly ICacheService _cache = Substitute.For<ICacheService>();
         private readonly TenantRequest _request = CreateProvisioningRequest(Code);
 
         public TenantSetupCommandHandlerTests()
@@ -35,6 +40,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             _db.Users.Returns(users);
             _db.TenantMemberships.Returns(memberships);
             _hasher.HashPassword(null!, Password).Returns("hashed-password");
+            _cacheKeyFactory.ById<TenantRequestDto>(_request.Id).Returns("request-key");
         }
 
         [Fact]
@@ -73,6 +79,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             _hasher.Received(1).HashPassword(null!, Password);
             _request.Status.Should().Be(TenantRequestStatus.Completed);
             _request.TenantId.Should().Be(result.TenantId);
+            await _cache.Received(1).RemoveAsync("request-key");
         }
 
         [Fact]
@@ -113,35 +120,35 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             var act = () => Handle();
 
             (await act.Should().ThrowAsync<TenantSetupConflictException>())
-                .WithMessage("*slug*");
+                .Which.Property.Should().Be("slug");
             await AssertNothingAddedAsync();
         }
 
         [Fact]
         public async Task Should_ThrowConflictForUsername_When_UsernameAlreadyExists()
         {
-            var existingUser = User.CreateActive("Existing Owner", "john.owner", "other@contoso.com", "hash", Guid.NewGuid());
+            var existingUser = User.CreateActive("Existing Owner", "john.owner", "other@contoso.com", "hash");
             var users = MockDbSetHelper.CreateMockDbSet(new List<User> { existingUser });
             _db.Users.Returns(users);
 
             var act = () => Handle();
 
             (await act.Should().ThrowAsync<TenantSetupConflictException>())
-                .WithMessage("*username*");
+                .Which.Property.Should().Be("username");
             await AssertNothingAddedAsync();
         }
 
         [Fact]
         public async Task Should_ThrowConflictForEmail_When_EmailAlreadyExists()
         {
-            var existingUser = User.CreateActive("Existing Owner", "other.owner", "john@contoso.com", "hash", Guid.NewGuid());
+            var existingUser = User.CreateActive("Existing Owner", "other.owner", "john@contoso.com", "hash");
             var users = MockDbSetHelper.CreateMockDbSet(new List<User> { existingUser });
             _db.Users.Returns(users);
 
             var act = () => Handle();
 
             (await act.Should().ThrowAsync<TenantSetupConflictException>())
-                .WithMessage("*email*");
+                .Which.Property.Should().Be("email");
             await AssertNothingAddedAsync();
         }
 
@@ -149,15 +156,19 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
         public async Task Should_ThrowStatusConflict_When_RequestIsAlreadyCompleted()
         {
             _request.Complete(Guid.NewGuid());
+            // As after a real setup: the tenant already uses the slug.
+            var tenants = MockDbSetHelper.CreateMockDbSet(new List<Tenant> { Tenant.Create("Contoso", "contoso") });
+            _db.Tenants.Returns(tenants);
 
             var act = () => Handle();
 
-            await act.Should().ThrowAsync<InvalidStatusTransitionException>();
+            (await act.Should().ThrowAsync<TenantSetupConflictException>())
+                .Which.Property.Should().Be("status");
             await AssertNothingAddedAsync();
         }
 
         private Task<Application.Features.TenantSetup.DTO.TenantSetupDto> Handle(string code = Code) =>
-            new TenantSetupCommandHandler(_db, _hasher)
+            new TenantSetupCommandHandler(_db, _hasher, _cacheKeyFactory, _cache)
                 .Handle(new TenantSetupCommand(code, "John Doe", "john.owner", Password), TestContext.Current.CancellationToken);
 
         private async Task AssertNothingAddedAsync()

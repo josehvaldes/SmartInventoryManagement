@@ -1,12 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using System.Runtime.CompilerServices;
 
+[assembly: InternalsVisibleTo("SmartInventory.Seeds")]
 namespace SmartInventory.Domain.Identity
 {
     public class User
     {
-        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid Id { get; private set; } = Guid.NewGuid();
 
         public string Email { get; set; } = string.Empty;
 
@@ -21,8 +21,12 @@ namespace SmartInventory.Domain.Identity
         {
         }
 
-        public static User CreateActive(string name, string username, string email, string passwordHash, Guid tenantId)
+        internal static User CreateActive(Guid id, string name, string username, string email, string passwordHash) 
         {
+            if (id == Guid.Empty)
+            {
+                throw new ArgumentException("A user id is required.", nameof(id));
+            }
             if (string.IsNullOrWhiteSpace(name))
             {
                 throw new ArgumentException("A name is required.", nameof(name));
@@ -39,19 +43,21 @@ namespace SmartInventory.Domain.Identity
             {
                 throw new ArgumentException("A password hash is required.", nameof(passwordHash));
             }
-            if (tenantId == Guid.Empty)
-            {
-                throw new ArgumentException("A tenant id is required.", nameof(tenantId));
-            }
+
             return new User
             {
-                Id = Guid.NewGuid(),
+                Id = id,
                 Name = name,
                 Username = username,
                 Email = email,
                 PasswordHash = passwordHash,
                 IsActive = true
             };
+        }
+
+        public static User CreateActive(string name, string username, string email, string passwordHash)
+        {
+            return CreateActive(Guid.NewGuid(), name, username, email, passwordHash);
         }
     }
 }

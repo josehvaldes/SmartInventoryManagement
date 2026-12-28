@@ -22,7 +22,7 @@ namespace SmartInventory.Provisioning.UnitTests.FeatureValidators
         [Fact]
         public void Should_Pass_When_ValuesUseMinimumAndMaximumLengths()
         {
-            var minimumCommand = new TenantSetupCommand("code", "John", "abc", "Password1234");
+            var minimumCommand = new TenantSetupCommand("code", "J", "abc", "Password1234");
             var maximumCommand = CreateValidCommand() with
             {
                 OwnerName = new string('N', 100),
@@ -49,7 +49,6 @@ namespace SmartInventory.Provisioning.UnitTests.FeatureValidators
 
         [Theory]
         [InlineData("", "Owner Name is required.")]
-        [InlineData("Jo", "Owner Name must be at least 3 characters long.")]
         public void Should_Fail_When_OwnerNameIsInvalid(string ownerName, string expectedMessage)
         {
             var result = _validator.Validate(CreateValidCommand() with { OwnerName = ownerName });

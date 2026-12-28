@@ -10,7 +10,6 @@ namespace SmartInventory.Provisioning.Application.Features.TenantSetup.Commands
         {
             RuleFor(x => x.Code).NotEmpty().WithMessage("Code is required.");
             RuleFor(x => x.OwnerName).NotEmpty().WithMessage("Owner Name is required.")
-                .MinimumLength(3).WithMessage("Owner Name must be at least 3 characters long.")
                 .MaximumLength(100).WithMessage("Owner Name cannot exceed 100 characters.");
 
             RuleFor(x => x.TenantUsername).NotEmpty().WithMessage("Tenant Username is required.")

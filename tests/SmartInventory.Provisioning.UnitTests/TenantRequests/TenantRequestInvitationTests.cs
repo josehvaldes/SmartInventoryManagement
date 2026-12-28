@@ -80,7 +80,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantRequests
         {
             var request = CreateRequestWithInvitation();
             request.AcceptInvitation(Now.AddDays(1));
-            request.UpdateStatus(TenantRequestStatus.Completed);
+            request.Complete(Guid.NewGuid());
 
             var result = request.AcceptInvitation(Now.AddDays(2));
 

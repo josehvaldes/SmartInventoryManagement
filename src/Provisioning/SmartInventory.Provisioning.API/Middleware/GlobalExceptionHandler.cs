@@ -53,6 +53,15 @@ namespace SmartInventory.Provisioning.API.Middleware
                     Detail = detail,
                     Instance = httpContext.Request.Path
                 },
+                // The UI shows the error next to the field, so it needs the name as data.
+                TenantSetupConflictException conflictException => new ProblemDetails
+                {
+                    Status = statusCode,
+                    Title = title,
+                    Detail = detail,
+                    Instance = httpContext.Request.Path,
+                    Extensions = { ["field"] = conflictException.Property }
+                },
                 _ => new ProblemDetails
                 {
                     Status = statusCode,

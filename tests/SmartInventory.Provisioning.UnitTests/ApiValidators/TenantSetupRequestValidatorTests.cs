@@ -61,7 +61,6 @@ namespace SmartInventory.Provisioning.UnitTests.ApiValidators
 
         [Theory]
         [InlineData("", "Owner Name is required.")]
-        [InlineData("N", "Owner Name must be at least 3 characters long.")]
         public void Should_Fail_When_OwnerNameIsInvalid(string ownerName, string expectedMessage)
         {
             var request = CreateValidRequest();
@@ -72,6 +71,15 @@ namespace SmartInventory.Provisioning.UnitTests.ApiValidators
             result.Errors.Should().Contain(error =>
                 error.PropertyName == nameof(TenantSetupRequest.OwnerName) &&
                 error.ErrorMessage == expectedMessage);
+        }
+
+        [Fact]
+        public void Should_Pass_When_OwnerNameIsShort()
+        {
+            var request = CreateValidRequest();
+            request.OwnerName = "Li";
+
+            _validator.Validate(request).IsValid.Should().BeTrue();
         }
 
         [Fact]
