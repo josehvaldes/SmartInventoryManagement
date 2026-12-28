@@ -1,6 +1,5 @@
 import { ApiError } from '@/api/common/apiError';
 import type { TenantSetupRequestInput } from '@/types/tenantRequest';
-import safeCompare from 'safe-compare';
 
 type SetupField = 'ownerName' | 'tenantUsername' | 'email' | 'password' | 'confirmPassword';
 export type SetupFieldErrors = Partial<Record<SetupField, string>>;
@@ -20,7 +19,7 @@ export function validateSetup(input: TenantSetupRequestInput): SetupFieldErrors 
 
     if (password.length < 12 || password.length > 128) errors.password = 'Password must be between 12 and 128 characters long.';
 
-    if(!safeCompare(password, input.confirmPassword ?? '')) errors.confirmPassword = 'Passwords do not match.';
+    if (password !== input.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
 
     return errors;
 }
