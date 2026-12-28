@@ -1,7 +1,7 @@
 # Feature 0002 Invite Tenant Owner
 
 ## Status: 
-Proposed
+Accepted
 
 ## Date: 2026/12/10
 

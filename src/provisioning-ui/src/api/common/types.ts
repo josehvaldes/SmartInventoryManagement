@@ -14,6 +14,10 @@ interface ErrorDetails {
     title: string;
     detail: string;
     instance: string;
+    /** Validation messages by request property (422). */
+    errors?: Record<string, string[]>;
+    /** What conflicts in a 409 of tenantsetup: username, email, slug or status. */
+    field?: string;
 }
 
 export type {PageResponse, ErrorDetails };

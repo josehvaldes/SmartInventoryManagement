@@ -18,7 +18,7 @@ namespace SmartInventory.Provisioning.API.Middleware
                 UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
                 InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "Invalid Status Transition"),
                 InvalidInvitationStateException => (StatusCodes.Status409Conflict, "Invalid Invitation State"),
-                //TenantException tenantException => (tenantException.StatusCode, "Tenant Error"),
+                TenantSetupConflictException => (StatusCodes.Status409Conflict, "Tenant Setup Conflict"),
                 _ => (StatusCodes.Status500InternalServerError, "Server Error")
             };
 
@@ -52,6 +52,15 @@ namespace SmartInventory.Provisioning.API.Middleware
                     Title = title,
                     Detail = detail,
                     Instance = httpContext.Request.Path
+                },
+                // The UI shows the error next to the field, so it needs the name as data.
+                TenantSetupConflictException conflictException => new ProblemDetails
+                {
+                    Status = statusCode,
+                    Title = title,
+                    Detail = detail,
+                    Instance = httpContext.Request.Path,
+                    Extensions = { ["field"] = conflictException.Property }
                 },
                 _ => new ProblemDetails
                 {

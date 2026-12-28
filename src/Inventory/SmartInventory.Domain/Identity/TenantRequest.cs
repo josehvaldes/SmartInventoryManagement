@@ -33,6 +33,8 @@ namespace SmartInventory.Domain.Identity
 
         public DateTime CreatedAt { get; private set; }
 
+        public DateTime? CompletedAt { get; private set; }
+
         // Null until the invitation job creates it, after the request is accepted (Feature 0002).
         public TenantInvitation? Invitation { get; private set; }
 
@@ -41,6 +43,8 @@ namespace SmartInventory.Domain.Identity
         public string? DecidedBy { get; private set; }
         public DateTime? DecidedAt { get; private set; }
         public string? DecisionReason { get; private set; }
+
+        public Guid? TenantId { get; private set; }  // Set by Complete, when the owner finishes the setup.
 
         private TenantRequest()
         {
@@ -69,6 +73,7 @@ namespace SmartInventory.Domain.Identity
         /// Moves the request to <paramref name="newStatus"/>.
         /// Accepting (<see cref="TenantRequestStatus.Invited"/>) and rejecting (<see cref="TenantRequestStatus.Rejected"/>)
         /// require a <paramref name="decider"/>; rejecting also requires a <paramref name="reason"/>.
+        /// Completing needs the created tenant: call <see cref="Complete"/> instead.
         /// </summary>
         /// <exception cref="InvalidStatusTransitionException">The transition is not allowed from the current status.</exception>
         public void UpdateStatus(TenantRequestStatus newStatus, TenantRequestDecider? decider = null, string? reason = null)
@@ -86,11 +91,29 @@ namespace SmartInventory.Domain.Identity
                 case TenantRequestStatus.Rejected:
                     Reject(decider, reason);
                     break;
+                case TenantRequestStatus.Completed:
+                    throw new InvalidOperationException($"Call {nameof(Complete)} to complete a tenant request: it records the created tenant.");
                 default:
                     // Behavior for the remaining transitions comes with the features that use them.
                     Status = newStatus;
                     break;
             }
+        }
+
+        /// <summary>Completes the setup and records the tenant created from this request.</summary>
+        /// <exception cref="InvalidStatusTransitionException">The request is not <see cref="TenantRequestStatus.Provisioning"/>.</exception>
+        public void Complete(Guid tenantId)
+        {
+            var newStatus = TenantRequestStatus.Completed;
+            if (!CanTransition(Status, newStatus))
+            {
+                throw new InvalidStatusTransitionException(Id, Status, newStatus);
+            }
+
+            TenantId = tenantId;
+            Status = TenantRequestStatus.Completed;
+            CompletedAt = DateTime.UtcNow;
+            // No domain event is raised here: the tenant and user are created in the command handler, not in this aggregate.
         }
 
         /// <summary>
@@ -198,6 +221,7 @@ namespace SmartInventory.Domain.Identity
                 Status = this.Status,
                 ErrorMessage = this.ErrorMessage,
                 CreatedAt = this.CreatedAt,
+                CompletedAt = this.CompletedAt,
                 DecidedById = this.DecidedById,
                 DecidedBy = this.DecidedBy,
                 DecidedAt = this.DecidedAt,

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SmartInventory.Application.Common.Tenants;
 using SmartInventory.Domain.Entities;
 using SmartInventory.Domain.Enums;
 using System.Security.Claims;
@@ -32,10 +33,9 @@ namespace SmartInventory.IntegrationTests.Infrastructure
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(ClaimTypes.Name, "legacyuser"),
-                new Claim("tenantid", SystemTenants.LegacyTenantId.ToString()),
-                new Claim("tenantrole", TenantRole.Admin.ToString()),
+                new Claim(TenantConstants.TenantIdClaimType, SystemTenants.LegacyTenantId.ToString()),
+                new Claim(TenantConstants.TenantRoleClaimType, TenantRole.Admin.ToString()),
                 new Claim("scope", "fleet:read"),
-                new Claim(ClaimTypes.Role, "Admin")
             };
 
             var identity = new ClaimsIdentity(claims, SchemeName);

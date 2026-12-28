@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using SmartInventory.Identity.Infrastructure.Data.Context;
 using SmartInventory.Infrastructure.Data.Context;
 using SmartInventory.Seeds;
+using System.Buffers.Text;
+using System.Security.Cryptography;
 
 Console.WriteLine("SmartInventory Product Seeder");
 Console.WriteLine($"Env: {Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production"}");
@@ -37,9 +39,11 @@ await dbContext.Database.MigrateAsync();
 
 var seeders = new Dictionary<string, Func<Task>>(StringComparer.OrdinalIgnoreCase)
 {
-    [nameof(UserSeeder)] = () => new UserSeeder(authContext).Seed(Path.Combine(dataDir, "users.json")),
-    [nameof(TenantSeeder)] = () => new TenantSeeder(authContext).Seed(Path.Combine(dataDir, "tenants.json")),
-    [nameof(TenantMembershipSeeder)] = () => new TenantMembershipSeeder(authContext).Seed(Path.Combine(dataDir, "tenant_memberships.json")),
+    [nameof(UserSeeder)]               = () => new UserSeeder(authContext).Seed(Path.Combine(dataDir, "users.json")),
+    [nameof(TenantSeeder)]             = () => new TenantSeeder(authContext).Seed(Path.Combine(dataDir, "tenants.json")),
+    [nameof(TenantMembershipSeeder)]   = () => new TenantMembershipSeeder(authContext).Seed(Path.Combine(dataDir, "tenant_memberships.json")),
+    [nameof(TenantRequestSeeder)]      = () => new TenantRequestSeeder(authContext).Seed(Path.Combine(dataDir, "tenant_requests.json")),
+    [nameof(TenantInvitationsSeeder)]  = () => new TenantInvitationsSeeder(authContext).Seed(Path.Combine(dataDir, "tenant_invitations.json")),
     [nameof(ProductSeeder)]            = () => new ProductSeeder(dbContext).Seed(Path.Combine(dataDir, "products.json")),
     [nameof(WarehouseSeeder)]          = () => new WarehouseSeeder(dbContext).Seed(Path.Combine(dataDir, "warehouses.json")),
     [nameof(StockSeeder)]              = () => new StockSeeder(dbContext).Seed(Path.Combine(dataDir, "stocks.json")),    

@@ -53,11 +53,6 @@ namespace SmartInventory.Infrastructure.Data.Configurations
                 .IsUnique()
                 .HasDatabaseName("IX_Users_Username")
                 .HasFilter("[Username] IS NOT NULL");
-
-            builder.HasMany(u => u.UserRoles)
-                .WithOne()
-                .HasForeignKey(ur => ur.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

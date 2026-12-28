@@ -4,7 +4,7 @@ import { ApiError } from '@/api/common/apiError';
 
 export type InvitationState =
     | { kind: 'accepting' }
-    | { kind: 'accepted'; tenantRequestId: string }
+    | { kind: 'accepted'; tenantRequestId: string, status: string, tenantName: string, slug: string, ownerName: string, ownerEmail: string }
     | { kind: 'expired' }
     | { kind: 'invalid' }
     | { kind: 'error'; message: string };
@@ -22,7 +22,7 @@ export function useAcceptInvitation(code: string | null): InvitationState {
         requestedCode.current = code;
 
         acceptInvitation(code)
-            .then(({ tenantRequestId }) => setState({ kind: 'accepted', tenantRequestId }))
+            .then(({ tenantRequestId, status, tenantName, slug, ownerName, ownerEmail }) => setState({ kind: 'accepted', tenantRequestId, status, tenantName, slug, ownerName, ownerEmail }))
             .catch((e: unknown) => {
                 if (e instanceof ApiError && e.status === 410) {
                     setState({ kind: 'expired' });

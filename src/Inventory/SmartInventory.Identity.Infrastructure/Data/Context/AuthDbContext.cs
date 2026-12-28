@@ -13,8 +13,6 @@ namespace SmartInventory.Identity.Infrastructure.Data.Context
 
         private readonly IMediator? _mediator;
         public DbSet<User> Users => Set<User>();
-        public DbSet<Role> Roles => Set<Role>();
-        public DbSet<UserRole> UserRoles => Set<UserRole>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
         public DbSet<Tenant> Tenants => Set<Tenant>();

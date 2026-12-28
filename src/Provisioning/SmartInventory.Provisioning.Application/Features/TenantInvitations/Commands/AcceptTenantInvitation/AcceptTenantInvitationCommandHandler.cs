@@ -38,6 +38,10 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.Com
                 TenantRequestId = tenantRequest.Id,
                 Status = tenantRequest.Status.ToString(),
                 Result = result,
+                TenantName = tenantRequest.TenantName,
+                Slug = tenantRequest.Slug,
+                OwnerName = tenantRequest.OwnerName,
+                OwnerEmail = tenantRequest.OwnerEmail,
             };
         }
     }

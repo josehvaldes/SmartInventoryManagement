@@ -155,7 +155,8 @@ SmartInventory/
 │   │   │                           # StockLevelChangedEvent, StockTransactionCreatedEvent
 │   │   ├── Exceptions/             # DuplicateEntityException, InsufficientStockException,
 │   │   │                           # InvalidStockOperationException, ProductNotFoundException
-│   │   ├── Identity/               # User, Role, UserRole
+│   │   ├── Identity/               # User, RefreshToken, Tenant, TenantMembership,
+│   │   │                           # TenantRequest, TenantInvitation
 │   │   └── Interfaces/             # (reserved for domain service interfaces)
 │   │
 │   ├── SmartInventory.Infrastructure/
@@ -214,7 +215,6 @@ SmartInventory/
 │   └── SmartInventory.IntegrationTests/
 │
 ├── scripts/
-│   ├── database/                   # SQL scripts (schema.sql)
 │   └── docker/
 │       └── garnet/                 # Docker Compose for Microsoft Garnet
 │
@@ -314,7 +314,7 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 
 **Responsibilities:**
 - Define domain entities (Product, Warehouse, Stock, etc.)
-- Define identity entities (User, Role, UserRole)
+- Define identity entities (User, RefreshToken, Tenant, TenantMembership, TenantRequest, TenantInvitation)
 - Business rules and invariants
 - Domain events (StockLevelChangedEvent, etc.)
 - Value objects (Address)
@@ -336,7 +336,9 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 - StockAlert, Address (value object)
 
 **Identity Entities:**
-- User, Role, UserRole
+- User, RefreshToken
+- Tenant, TenantMembership (its `TenantRole` is the only role model of the Inventory API)
+- TenantRequest, TenantInvitation
 
 ---
 
@@ -347,7 +349,7 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 **Responsibilities:**
 - **Two EF Core DbContexts:**
   - `SmartInventoryDbContext` — implements `IApplicationDbContext` (Products, Stock, Warehouses, Suppliers, PurchaseOrders, etc.)
-  - `AuthDbContext` — implements `IAuthDbContext` (Users, Roles, UserRoles)
+  - `AuthDbContext` — implements `IAuthDbContext` (Users, RefreshTokens, Tenants, TenantMemberships, TenantRequests, TenantInvitations)
 - Entity configurations (Fluent API, one per entity)
 - Design-time context factories for migrations
 - Caching implementation (`GarnetCacheService` via StackExchange.Redis)
@@ -438,12 +440,12 @@ The system uses **two separate DbContexts** to enforce a clear separation betwee
 │  (SmartInventoryDbContext)       │     │  (AuthDbContext)              │
 │──────────────────────────────────│     │──────────────────────────────│
 │  Products                        │     │  Users                       │
-│  Stocks                          │     │  Roles                       │
-│  Warehouses                      │     │  UserRoles                   │
-│  StockTransactions               │     └──────────────────────────────┘
-│  Suppliers                       │
-│  PurchaseOrders                  │
-│  PurchaseOrderItems              │
+│  Stocks                          │     │  RefreshTokens               │
+│  Warehouses                      │     │  Tenants                     │
+│  StockTransactions               │     │  TenantMemberships           │
+│  Suppliers                       │     │  TenantRequests              │
+│  PurchaseOrders                  │     │  TenantInvitations           │
+│  PurchaseOrderItems              │     └──────────────────────────────┘
 └──────────────────────────────────┘
 ```
 

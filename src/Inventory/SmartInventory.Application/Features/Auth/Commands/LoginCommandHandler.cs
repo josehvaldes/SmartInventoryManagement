@@ -21,9 +21,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
     {
         public async Task<LoginResponse> Handle(LoginCommand cmd, CancellationToken ct)
         {
-            var user = await db.Users
-                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .FirstOrDefaultAsync(u => u.Username == cmd.Username, ct);
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Username == cmd.Username, ct);
 
             if (user == null || hasher.VerifyHashedPassword(user, user.PasswordHash, cmd.Password) == PasswordVerificationResult.Failed)
             {
@@ -37,8 +35,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 throw new TenantException(TenantErrorCodes.ContextRequired, $"User {user.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
             }
 
-            var roles = user.UserRoles.Select(ur => ur.Role.Name);
-            var accessToken = jwt.GenerateAccessToken(user, tenantMembership, roles);
+            var accessToken = jwt.GenerateAccessToken(user, tenantMembership);
             var (refreshTokenValue, refreshTokenExpiry) = jwt.GenerateRefreshToken();
 
             db.RefreshTokens.Add(new RefreshToken

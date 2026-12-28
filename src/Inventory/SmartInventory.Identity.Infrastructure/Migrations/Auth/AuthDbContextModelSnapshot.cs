@@ -89,28 +89,6 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                     b.ToTable("RefreshTokens", "Auth");
                 });
 
-            modelBuilder.Entity("SmartInventory.Domain.Identity.Role", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasDefaultValueSql("NEWSEQUENTIALID()");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Roles_Name")
-                        .HasFilter("[Name] IS NOT NULL");
-
-                    b.ToTable("Roles", "Auth");
-                });
-
             modelBuilder.Entity("SmartInventory.Domain.Identity.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,6 +213,9 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -282,6 +263,9 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("TenantName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -291,6 +275,8 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
 
                     b.HasIndex("Slug")
                         .HasDatabaseName("IX_TenantRequests_Slug");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("TenantRequests", "Auth");
                 });
@@ -342,34 +328,6 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                     b.ToTable("Users", "Auth");
                 });
 
-            modelBuilder.Entity("SmartInventory.Domain.Identity.UserRole", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("AssignedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("SYSUTCDATETIME()");
-
-                    b.Property<string>("AssignedBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("UserId", "RoleId");
-
-                    b.HasIndex("RoleId")
-                        .HasDatabaseName("IX_UserRoles_RoleId");
-
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("RoleId"), new[] { "UserId" });
-
-                    b.ToTable("UserRoles", "Auth");
-                });
-
             modelBuilder.Entity("SmartInventory.Domain.Identity.ProvisioningOperation", b =>
                 {
                     b.HasOne("SmartInventory.Domain.Identity.TenantRequest", null)
@@ -409,7 +367,7 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                         .IsRequired()
                         .HasConstraintName("FK_TenantMemberships_Tenants");
 
-                    b.HasOne("SmartInventory.Domain.Identity.User", null)
+                    b.HasOne("SmartInventory.Domain.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -417,37 +375,20 @@ namespace SmartInventory.Infrastructure.Migrations.Auth
                         .HasConstraintName("FK_TenantMemberships_Users");
 
                     b.Navigation("Tenant");
-                });
-
-            modelBuilder.Entity("SmartInventory.Domain.Identity.UserRole", b =>
-                {
-                    b.HasOne("SmartInventory.Domain.Identity.Role", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("FK_UserRoles_Roles");
-
-                    b.HasOne("SmartInventory.Domain.Identity.User", "User")
-                        .WithMany("UserRoles")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_UserRoles_Users");
-
-                    b.Navigation("Role");
 
                     b.Navigation("User");
                 });
 
             modelBuilder.Entity("SmartInventory.Domain.Identity.TenantRequest", b =>
                 {
-                    b.Navigation("Invitation");
+                    b.HasOne("SmartInventory.Domain.Identity.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId");
                 });
 
-            modelBuilder.Entity("SmartInventory.Domain.Identity.User", b =>
+            modelBuilder.Entity("SmartInventory.Domain.Identity.TenantRequest", b =>
                 {
-                    b.Navigation("UserRoles");
+                    b.Navigation("Invitation");
                 });
 #pragma warning restore 612, 618
         }

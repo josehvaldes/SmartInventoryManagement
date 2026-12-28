@@ -1,5 +1,6 @@
 ﻿using Mapster;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
+using SmartInventory.Provisioning.Application.Features.TenantSetup.DTO;
 using SmartInventory.Provisioning.Contracts.Responses;
 
 namespace SmartInventory.Provisioning.API.Mappings
@@ -13,6 +14,11 @@ namespace SmartInventory.Provisioning.API.Mappings
             TypeAdapterConfig<TenantRequestDto, TenantRequestResponse>
                 .NewConfig()
                 .Ignore(dest => dest.Links);
+
+            TypeAdapterConfig<TenantSetupDto, TenantSetupResponse>
+                .NewConfig()
+                .Map(dest => dest.Role, src => src.Role.ToString())
+                .Map(dest => dest.TenantStatus, src => src.TenantStatus.ToString());
         }
     }
 }

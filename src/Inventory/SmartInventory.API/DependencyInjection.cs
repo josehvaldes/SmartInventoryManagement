@@ -4,18 +4,21 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
-using SmartInventory.API.HealthChecks;
-using SmartInventory.API.Services;
-using SmartInventory.API.Settings;
-using SmartInventory.API.Validators;
-using SmartInventory.Application.Common.Interfaces;
-using SmartInventory.Infrastructure.Settings;
-using System.Text;
-using System.Threading.RateLimiting;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using SmartInventory.API.HealthChecks;
+using SmartInventory.API.Services;
+using SmartInventory.API.Settings;
+using SmartInventory.API.Utils;
+using SmartInventory.API.Validators;
+using SmartInventory.Application.Common.Interfaces;
+using SmartInventory.Application.Common.Tenants;
+using SmartInventory.Domain.Enums;
+using SmartInventory.Infrastructure.Settings;
 using SmartInventory.Observability;
+using System.Text;
+using System.Threading.RateLimiting;
 
 
 namespace SmartInventory.API
@@ -110,8 +113,9 @@ namespace SmartInventory.API
                 .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
                     .Build())
-                .AddPolicy("AdminOnly", p => p.RequireRole("Admin"))
-                .AddPolicy("ManagerOnly", p => p.RequireRole("Admin", "Manager"));
+                .AddPolicy(PolicyConstants.AdminPolicy, p => p.RequireClaim(TenantConstants.TenantRoleClaimType, TenantRole.Admin.ToString()))
+                .AddPolicy(PolicyConstants.OperatorPolicy, p => p.RequireClaim(TenantConstants.TenantRoleClaimType, TenantRole.Admin.ToString(), TenantRole.Manager.ToString()))
+                .AddPolicy(PolicyConstants.MemberPolicy, p => p.RequireClaim(TenantConstants.TenantRoleClaimType, TenantRole.Admin.ToString(), TenantRole.Manager.ToString(), TenantRole.Member.ToString()));
             return services;
         }
 

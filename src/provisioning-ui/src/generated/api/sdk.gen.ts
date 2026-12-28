@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTenantInvitationData, AcceptTenantInvitationErrors, AcceptTenantInvitationResponses, CreateTenantRequestData, CreateTenantRequestResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, GetWhoAmIData, GetWhoAmIErrors, GetWhoAmIResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
+import type { AcceptTenantInvitationData, AcceptTenantInvitationErrors, AcceptTenantInvitationResponses, CreateTenantRequestData, CreateTenantRequestResponses, GetData, GetHealthData, GetHealthResponses, GetResponses, GetTenantRequestsData, GetTenantRequestsErrors, GetTenantRequestsResponses, GetWhoAmIData, GetWhoAmIErrors, GetWhoAmIResponses, TenantSetupData, TenantSetupErrors, TenantSetupResponses, UpdateTenantRequestStatusData, UpdateTenantRequestStatusErrors, UpdateTenantRequestStatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,6 +29,15 @@ export const createTenantRequest = <ThrowOnError extends boolean = false>(option
 
 export const acceptTenantInvitation = <ThrowOnError extends boolean = false>(options: Options<AcceptTenantInvitationData, ThrowOnError>): RequestResult<AcceptTenantInvitationResponses, AcceptTenantInvitationErrors, ThrowOnError> => (options.client ?? client).post<AcceptTenantInvitationResponses, AcceptTenantInvitationErrors, ThrowOnError>({
     url: '/api/v1/public/acceptinvitation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const tenantSetup = <ThrowOnError extends boolean = false>(options: Options<TenantSetupData, ThrowOnError>): RequestResult<TenantSetupResponses, TenantSetupErrors, ThrowOnError> => (options.client ?? client).post<TenantSetupResponses, TenantSetupErrors, ThrowOnError>({
+    url: '/api/v1/public/tenantsetup',
     ...options,
     headers: {
         'Content-Type': 'application/json',

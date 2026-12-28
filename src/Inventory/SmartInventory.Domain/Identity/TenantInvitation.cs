@@ -69,5 +69,13 @@ namespace SmartInventory.Domain.Identity
 
             AcceptedAt = utcNow;
         }
+
+        public void ValidateAcceptedInvitation() 
+        {
+            if (!IsAccepted)
+            {
+                throw new InvalidInvitationStateException(Id, $"The Invitation code {Id} is not accepted.");
+            }
+        }
     }
 }

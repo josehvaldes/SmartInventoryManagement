@@ -31,13 +31,13 @@ namespace SmartInventory.Seeds
                 var json = await reader.ReadToEndAsync();
                 var users = JsonConvert.DeserializeObject<List<CustomUser>>(json) ?? new List<CustomUser>();
 
-
-                foreach (var user in users)
+                foreach (var customUser in users)
                 {
-                    var exists = await _authContext.Users.AnyAsync(u => u.Id == user.Id);
+                    var exists = await _authContext.Users.AnyAsync(u => u.Id == customUser.Id);
                     if (!exists)
                     {
-                        user.PasswordHash = HashPassword(user, user.Password);
+                        var hash = HashPassword(null!, customUser.Password);
+                        var user = User.CreateActive(customUser.Id, customUser.Name, customUser.Username, customUser.Email, hash);
                         _authContext.Users.Add(user);
                     }
                 }

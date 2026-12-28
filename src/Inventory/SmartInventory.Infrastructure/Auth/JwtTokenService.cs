@@ -17,7 +17,7 @@ namespace SmartInventory.Infrastructure.Auth
 
         public int AccessTokenExpirySeconds => _s.ExpiryMinutes * 60;
 
-        public string GenerateAccessToken(User user, TenantMembership tenantMembership, IEnumerable<string> roles)
+        public string GenerateAccessToken(User user, TenantMembership tenantMembership)
         {
             var claims = new List<Claim>
             {
@@ -34,8 +34,6 @@ namespace SmartInventory.Infrastructure.Auth
                 new Claim(TenantConstants.TenantIdClaimType, tenantMembership.TenantId.ToString()),
                 new Claim(TenantConstants.TenantRoleClaimType, tenantMembership.Role.ToString())
             };
-
-            claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_s.Secret));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

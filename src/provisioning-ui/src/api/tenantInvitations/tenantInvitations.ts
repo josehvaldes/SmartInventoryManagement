@@ -4,6 +4,10 @@ import { ApiError } from "@/api/common/apiError";
 export type AcceptedInvitation = {
     tenantRequestId: string;
     status: string;
+    tenantName: string;
+    slug: string;
+    ownerName: string;
+    ownerEmail: string;
 };
 
 /**
@@ -17,5 +21,10 @@ export async function acceptInvitation(code: string): Promise<AcceptedInvitation
     if (error || !data?.tenantRequestId) {
         throw ApiError.from(response, error, "Failed to accept the invitation");
     }
-    return { tenantRequestId: data.tenantRequestId, status: data.status ?? "" };
+    return { tenantRequestId: data.tenantRequestId, 
+        status: data.status ?? "", 
+        tenantName: data.tenantName ?? "", 
+        slug: data.slug ?? "", 
+        ownerName: data.ownerName ?? "", 
+        ownerEmail: data.ownerEmail ?? "" };
 }

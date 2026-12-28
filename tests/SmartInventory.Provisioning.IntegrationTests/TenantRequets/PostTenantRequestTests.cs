@@ -14,7 +14,7 @@ using Xunit;
 namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
 {
     [Collection("Integration")]
-    public class CreateTenantRequestTests(IntegrationTestFixture fixture) : IntegrationTest(fixture)
+    public class PostTenantRequestTests(IntegrationTestFixture fixture) : IntegrationTest(fixture)
     {
         protected override async Task SeedDataAsync(SqlConnection connection)
         {

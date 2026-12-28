@@ -1,8 +1,10 @@
 ﻿using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SmartInventory.Domain.Identity;
 using SmartInventory.Provisioning.Application.Common.Behaviors;
 using SmartInventory.Provisioning.Application.Common.Cache;
 
@@ -24,7 +26,11 @@ namespace SmartInventory.Provisioning.Application
 
             services.AddValidatorsFromAssembly(typeof(ValidationBehavior<,>).Assembly);
             services.AddScoped<ICacheKeyFactory, CacheKeyFactory>();
+            
+            services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
             services.TryAddSingleton(TimeProvider.System);
+
             return services;
         }
     }

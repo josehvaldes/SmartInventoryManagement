@@ -7,12 +7,14 @@ import {
     type UpdateTenantRequestStatusRequest,
     type WhoAmIResponse,
 } from '@/generated/api/types.gen';
+import type { TenantSetupRequestInput, TenantSetupRequestResponse } from '@/types/tenantRequest';
 
 const ENDPOINT_LATENCY_MS = {
     health: { base: 120, jitter: 80 },
     homepage: { base: 450, jitter: 300 },
     tenants: { base: 800, jitter: 500 },
     tenantRequests: { base: 200, jitter: 150 },
+    tenantSetup: { base: 300, jitter: 200 },
 } as const;
 
 async function simulateLatency(
@@ -53,7 +55,22 @@ function seedTenantRequests(): TenantRequestResponse[] {
 export const EXPIRED_INVITATION_CODE = 'expired-code';
 export const REVOKED_INVITATION_CODE = 'revoked-code';
 export const UNKNOWN_INVITATION_CODE = 'unknown-code';
+// Accepted, but the tenant setup returns 409 because the owner's email already has an account.
+export const EXISTING_EMAIL_INVITATION_CODE = 'existing-email-code';
+// The tenant setup returns 409 for this username.
+export const TAKEN_USERNAME = 'taken.user';
+// The tenant setup returns 422 for this username, as if the API had a rule that the form does not check.
+export const REJECTED_USERNAME = 'rejected.user';
+// The invitation of a tenant whose setup is already completed.
+export const COMPLETED_INVITATION_CODE = 'completed-code';
 export const ACCEPTED_TENANT_REQUEST_ID = '44444444-4444-4444-4444-444444444444';
+
+const MOCK_INVITED_TENANT = {
+    tenantName: 'Mock Tenant',
+    slug: 'mock-tenant',
+    ownerName: 'Mock Owner',
+    ownerEmail: 'mockowner@contoso.test',
+};
 
 // The mocked operator's role: set this localStorage key to one of the roles below, or to any other value
 // (e.g. 'none') for an operator without a role. Without the key the operator is a PlatformAdmin.
@@ -116,7 +133,11 @@ export const handlers = [
         if (code === UNKNOWN_INVITATION_CODE) {
             return problem(404, 'Not Found', 'The invitation was not found.');
         }
-        const response: AcceptTenantInvitationResponse = { tenantRequestId: ACCEPTED_TENANT_REQUEST_ID, status: 'Provisioning' };
+        const response: AcceptTenantInvitationResponse = { 
+            tenantRequestId: ACCEPTED_TENANT_REQUEST_ID, 
+            status: code === COMPLETED_INVITATION_CODE ? 'Completed' : 'Provisioning',
+            ...MOCK_INVITED_TENANT,
+         };
         return HttpResponse.json(response);
     }),
 
@@ -172,4 +193,39 @@ export const handlers = [
         tenantRequest.decisionReason = body.reason ?? null;
         return HttpResponse.json(tenantRequest);
     }),
+    http.post('*/api/v1/public/tenantsetup', async ({ request }) => {
+        await simulateLatency('tenantSetup');
+        const body = await request.json() as TenantSetupRequestInput;
+        const conflict = (field: string) => HttpResponse.json(
+            { status: 409, title: 'Tenant Setup Conflict', detail: `A conflict occurred with the property: ${field}`, field },
+            { status: 409 });
+
+        if (body.tenantUsername === REJECTED_USERNAME) {
+            return HttpResponse.json(
+                {
+                    status: 422,
+                    title: 'Validation Error',
+                    detail: 'One or more validation failures have occurred.',
+                    errors: { TenantUsername: ['This username is not allowed.'] },
+                },
+                { status: 422 });
+        }
+        if (body.tenantUsername === TAKEN_USERNAME) {
+            return conflict('username');
+        }
+        if (body.code === EXISTING_EMAIL_INVITATION_CODE) {
+            return conflict('email');
+        }
+        const response: TenantSetupRequestResponse = {
+            tenantId: '11111111-1111-3333-3333-333333333333',
+            userId: '11111111-1111-1111-1111-111111111111',
+            role: 'Admin',
+            tenantStatus: 'Active',
+            tenantName: MOCK_INVITED_TENANT.tenantName,
+            tenantSlug: MOCK_INVITED_TENANT.slug,
+            tenantOwnerEmail: MOCK_INVITED_TENANT.ownerEmail,
+            tenantUsername: body.tenantUsername,
+        };
+        return HttpResponse.json(response);
+    })
 ];

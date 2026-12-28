@@ -1,25 +1,28 @@
 import { useSearchParams } from 'react-router';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAcceptInvitation, type InvitationState } from '../hooks/useAcceptInvitation';
+import { TenantSetupForm } from './TenantSetupForm';
 
 /**
  * Landing page of the invitation email link: /provisioning?code=...
- * Accepts the invitation, then shows the first page of the provisioning wizard (under construction).
+ * Accepts the invitation, then shows the tenant setup form.
  */
 export function TenantProvisioningWelcome() {
     const [searchParams] = useSearchParams();
+
     const state = useAcceptInvitation(searchParams.get('code'));
 
     return (
-        <div className="flex justify-center w-full p-6">
-            <Card className="w-full max-w-xl" data-testid="tenant-provisioning-welcome">
-                <StateContent state={state} />
+        <div className="mx-auto w-full max-w-xl px-4 py-10">
+            <Card className="shadow-sm">
+                <StateContent state={state} searchParams={searchParams} />
             </Card>
         </div>
     );
 }
 
-function StateContent({ state }: { state: InvitationState }) {
+function StateContent({ state, searchParams }: { state: InvitationState, searchParams: URLSearchParams }) {
+    
     switch (state.kind) {
         case 'accepting':
             return (
@@ -28,17 +31,16 @@ function StateContent({ state }: { state: InvitationState }) {
                 </CardHeader>
             );
         case 'accepted':
-            return (
-                <>
-                    <CardHeader>
-                        <CardTitle>Welcome! Your invitation is accepted</CardTitle>
-                        <CardDescription>Tenant setup</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-gray-600">Under construction</p>
-                    </CardContent>
-                </>
-            );
+            if (state.status == 'Completed') {
+                    return (
+                        <CardHeader>
+                            <CardTitle>This tenant is already set up</CardTitle>
+                            <CardDescription>Tenant setup has already been completed.</CardDescription>
+                        </CardHeader>
+                    );
+                }
+            return <TenantSetupForm code={searchParams.get('code') ?? ''} invitation={state} />;
+                
         case 'expired':
             return (
                 <>

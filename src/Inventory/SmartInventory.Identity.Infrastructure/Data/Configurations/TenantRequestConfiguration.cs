@@ -59,6 +59,10 @@ namespace SmartInventory.Identity.Infrastructure.Data.Configurations
 
             builder.HasIndex(request => request.Slug)
                 .HasDatabaseName("IX_TenantRequests_Slug");
+
+            builder.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(request => request.TenantId);
         }
     }
 }
