@@ -9,6 +9,7 @@ using SmartInventory.Contracts.Responses.Auth;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.Application.Features.Auth.Commands
 {
@@ -47,12 +48,8 @@ namespace SmartInventory.Application.Features.Auth.Commands
             var accessToken = jwt.GenerateAccessToken(user, tenantMembership);
             var (refreshTokenValue, refreshTokenExpiry) = jwt.GenerateRefreshToken();
 
-            db.RefreshTokens.Add(new RefreshToken
-            {
-                Token = refreshTokenValue,
-                UserId = user.Id,
-                ExpiresAt = refreshTokenExpiry
-            });
+            db.RefreshTokens.Add(RefreshToken.Issue(
+                Hash.ComputeSha256Hash(refreshTokenValue), user.Id, tenantMembership.TenantId, refreshTokenExpiry));
 
             return new LoginResponse(accessToken, user.Username, jwt.AccessTokenExpirySeconds)
             {

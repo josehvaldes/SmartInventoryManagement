@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.Application.Features.Auth.Commands
 {
@@ -12,8 +13,9 @@ namespace SmartInventory.Application.Features.Auth.Commands
     {
         public async Task<Unit> Handle(RevokeTokenCommand cmd, CancellationToken ct)
         {
+            var tokenHash = Hash.ComputeSha256Hash(cmd.RefreshToken);
             var token = await db.RefreshTokens
-                .FirstOrDefaultAsync(rt => rt.Token == cmd.RefreshToken, ct);
+                .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, ct);
 
             if (token is null || token.IsRevoked)
             {
@@ -22,7 +24,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 return Unit.Value;
             }
 
-            token.IsRevoked = true;
+            token.Revoke();
 
             logger.LogInformation("Refresh token revoked for user {UserId}.", token.UserId);
             return Unit.Value;

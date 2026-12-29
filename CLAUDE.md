@@ -145,7 +145,7 @@ Provisioning endpoint conventions:
 
 ### Conventions
 
-- **Secrets and one-time codes** (invitation codes, tokens): generate them with `RandomNumberGenerator` (Base64Url) and store only their hash (`Provisioning.Application/Common/Security`). Never log them or put them in exception messages.
+- **Secrets and one-time codes** (invitation codes, tokens): generate them with `RandomNumberGenerator` (Base64Url) and store only their hash (`Hash` in `SmartInventory.Identity.Abstractions/Security`, shared by both services). Never log them or put them in exception messages.
 - **EF Core, child entities with a preset key:** when you add a child entity whose Guid key is already set, call `DbSet.Add` explicitly. Because keys have `HasDefaultValueSql`, change detection on the parent's navigation treats a set key as an existing row (Modified, not Added): the save issues an `UPDATE` that matches nothing and fails with `DbUpdateConcurrencyException`.
 
 ### Auth defaults

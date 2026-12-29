@@ -16,23 +16,35 @@ namespace SmartInventory.Infrastructure.Data.Configurations
             builder.Property(rt => rt.Id)
                 .HasDefaultValueSql("NEWSEQUENTIALID()");
 
-            builder.Property(rt => rt.Token)
+            // SHA-256 in hex; the raw token is never stored.
+            builder.Property(rt => rt.TokenHash)
                 .IsRequired()
-                .HasMaxLength(256);
+                .HasMaxLength(64);
 
-            builder.HasIndex(rt => rt.Token)
+            builder.HasIndex(rt => rt.TokenHash)
                 .IsUnique();
+
+            builder.Property(rt => rt.FamilyId).IsRequired();
+
+            // The reuse check revokes the active tokens of a family.
+            builder.HasIndex(rt => rt.FamilyId);
 
             builder.Property(rt => rt.ExpiresAt).IsRequired();
             builder.Property(rt => rt.CreatedAt).IsRequired();
             builder.Property(rt => rt.IsRevoked).IsRequired();
 
-            builder.Property(rt => rt.ReplacedByToken)
-                .HasMaxLength(256);
+            builder.Property(rt => rt.ReplacedByTokenHash)
+                .HasMaxLength(64);
 
             builder.HasOne(rt => rt.User)
                 .WithMany()
                 .HasForeignKey(rt => rt.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(rt => rt.TenantId)
+                .IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

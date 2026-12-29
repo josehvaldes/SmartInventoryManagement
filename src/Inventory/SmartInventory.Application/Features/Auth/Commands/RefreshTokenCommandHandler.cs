@@ -8,6 +8,7 @@ using SmartInventory.Contracts.Responses.Auth;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.Application.Features.Auth.Commands
 {
@@ -20,8 +21,10 @@ namespace SmartInventory.Application.Features.Auth.Commands
     {
         public async Task<LoginResponse> Handle(RefreshTokenCommand cmd, CancellationToken ct)
         {
+            var tokenHash = Hash.ComputeSha256Hash(cmd.RefreshToken);
             var existing = await db.RefreshTokens
-                .Include(rt => rt.User).FirstOrDefaultAsync(rt => rt.Token == cmd.RefreshToken, ct);
+                .Include(rt => rt.User)
+                .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, ct);
 
             if (existing is null || existing.ExpiresAt <= DateTime.UtcNow)
             {
@@ -60,15 +63,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
             var (newRefreshTokenValue, newRefreshTokenExpiry) = jwt.GenerateRefreshToken();
 
             // Rotate: revoke the old token and issue a new one (refresh token rotation)
-            existing.IsRevoked = true;
-            existing.ReplacedByToken = newRefreshTokenValue;
-
-            db.RefreshTokens.Add(new RefreshToken
-            {
-                Token = newRefreshTokenValue,
-                UserId = existing.UserId,
-                ExpiresAt = newRefreshTokenExpiry
-            });
+            db.RefreshTokens.Add(existing.Rotate(Hash.ComputeSha256Hash(newRefreshTokenValue), newRefreshTokenExpiry));
 
             return new LoginResponse(newAccessToken, existing.User.Username, jwt.AccessTokenExpirySeconds)
             {
@@ -86,7 +81,7 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 .ToListAsync(ct);
 
             foreach (var t in activeTokens)
-                t.IsRevoked = true;
+                t.Revoke();
         }
     }
 }

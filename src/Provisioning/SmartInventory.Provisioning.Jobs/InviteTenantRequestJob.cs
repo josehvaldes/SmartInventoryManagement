@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Application.Common.Jobs;
 using SmartInventory.Provisioning.Application.Common.Security;

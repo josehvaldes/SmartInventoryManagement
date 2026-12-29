@@ -24,7 +24,7 @@ namespace SmartInventory.UnitTests.Auth
 
         public RefreshTokenCommandHandlerTests()
         {
-            _token = new RefreshToken { Token = RawToken, UserId = _user.Id, User = _user, ExpiresAt = DateTime.UtcNow.AddDays(1) };
+            _token = SessionTestData.CreateRefreshToken(RawToken, _user, _tenant);
             var refreshTokens = MockDbSetHelper.CreateMockDbSet(new List<RefreshToken> { _token });
             var memberships = MockDbSetHelper.CreateMockDbSet(new List<TenantMembership> { SessionTestData.CreateMembership(_tenant, _user) });
             _db.RefreshTokens.Returns(refreshTokens);

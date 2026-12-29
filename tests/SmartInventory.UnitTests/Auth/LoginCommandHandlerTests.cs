@@ -10,6 +10,7 @@ using SmartInventory.Contracts.Responses.Auth;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.UnitTests.Common;
 using Xunit;
 
@@ -61,6 +62,24 @@ namespace SmartInventory.UnitTests.Auth
             response.RefreshTokenExpiry.Should().Be(RefreshTokenExpiry);
             _db.RefreshTokens.Received(1).Add(Arg.Is<RefreshToken>(token =>
                 token.UserId == _user.Id && token.ExpiresAt == RefreshTokenExpiry && !token.IsRevoked));
+        }
+
+        [Fact]
+        public async Task Should_StoreTheHashTheTenantAndANewFamily_When_TheRefreshTokenIsAdded()
+        {
+            var added = new List<RefreshToken>();
+            _db.RefreshTokens.When(tokens => tokens.Add(Arg.Any<RefreshToken>())).Do(call => added.Add(call.Arg<RefreshToken>()));
+
+            await Handle();
+            await Handle();
+
+            added.Should().HaveCount(2).And.AllSatisfy(token =>
+            {
+                token.TokenHash.Should().Be(Hash.ComputeSha256Hash(RawRefreshToken));
+                token.TenantId.Should().Be(_tenant.Id);
+                token.FamilyId.Should().NotBeEmpty();
+            });
+            added.Select(token => token.FamilyId).Should().OnlyHaveUniqueItems("each login starts a family");
         }
 
         [Fact]

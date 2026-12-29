@@ -80,11 +80,6 @@ Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/Refresh
 
 When a revoked token is presented again, `RevokeTokenFamilyAsync` marks the user's active tokens as revoked and the handler then throws. `UnitOfWorkBehavior` saves only when the handler returns normally, so the revocation is discarded. The caller gets `401`, but a stolen active token keeps working until it expires. The integration test for the replay checks only the `401`. The handler needs to return a result instead of throwing, as the accept invitation handler does.
 
-### KI-011 Refresh tokens are stored in plain text
-Source: `src/Inventory/SmartInventory.Identity.Infrastructure/Data/Configurations/RefreshTokenConfiguration.cs`
-
-`RefreshToken.Token` and `ReplacedByToken` hold the raw values, so anyone who can read the `Auth.RefreshTokens` table can use the active tokens. Invitation codes already follow the rule of storing only the hash.
-
 ### KI-027 A refresh token can switch the user to another tenant
 Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [ADR 0004](adr/0004-tenant-resolution.md) (Isolation and security, note 1), [feature 0006](features/0006-tenant-setup-existing-owner.md)
 

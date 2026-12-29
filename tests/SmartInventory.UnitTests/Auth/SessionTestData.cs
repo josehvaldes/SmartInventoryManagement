@@ -1,5 +1,6 @@
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Identity;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.UnitTests.Auth
 {
@@ -23,7 +24,14 @@ namespace SmartInventory.UnitTests.Auth
             return membership;
         }
 
-        private static void Set(TenantMembership membership, string property, object value) =>
-            typeof(TenantMembership).GetProperty(property)!.SetValue(membership, value);
+        public static RefreshToken CreateRefreshToken(string rawToken, User user, Tenant tenant, DateTime? expiresAt = null)
+        {
+            var token = RefreshToken.Issue(Hash.ComputeSha256Hash(rawToken), user.Id, tenant.Id, expiresAt ?? DateTime.UtcNow.AddDays(1));
+            Set(token, nameof(RefreshToken.User), user);
+            return token;
+        }
+
+        private static void Set<T>(T entity, string property, object value) =>
+            typeof(T).GetProperty(property)!.SetValue(entity, value);
     }
 }
