@@ -15,6 +15,7 @@ export type AcceptTenantInvitationResponse = {
     slug?: string;
     ownerName?: string;
     ownerEmail?: string;
+    ownerHasAccount?: boolean;
 };
 
 export type CreateTenantRequest = {
@@ -23,6 +24,11 @@ export type CreateTenantRequest = {
     tenantName?: string;
     slug?: string;
     phoneNumber?: string;
+};
+
+export type ExistingOwnerTenantSetupRequest = {
+    code?: string;
+    password?: string;
 };
 
 export type HttpValidationProblemDetails = {
@@ -196,6 +202,47 @@ export type TenantSetupResponses = {
 };
 
 export type TenantSetupResponse2 = TenantSetupResponses[keyof TenantSetupResponses];
+
+export type ExistingOwnerTenantSetupData = {
+    body: ExistingOwnerTenantSetupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/tenantsetup/existing-owner';
+};
+
+export type ExistingOwnerTenantSetupErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: HttpValidationProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+};
+
+export type ExistingOwnerTenantSetupError = ExistingOwnerTenantSetupErrors[keyof ExistingOwnerTenantSetupErrors];
+
+export type ExistingOwnerTenantSetupResponses = {
+    /**
+     * OK
+     */
+    200: TenantSetupResponse;
+};
+
+export type ExistingOwnerTenantSetupResponse = ExistingOwnerTenantSetupResponses[keyof ExistingOwnerTenantSetupResponses];
 
 export type GetTenantRequestsData = {
     body?: never;

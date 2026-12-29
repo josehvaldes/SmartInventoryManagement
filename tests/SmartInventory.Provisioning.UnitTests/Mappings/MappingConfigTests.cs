@@ -46,13 +46,15 @@ namespace SmartInventory.Provisioning.UnitTests.Mappings
             {
                 TenantRequestId = Guid.NewGuid(),
                 Status = "Provisioning",
-                Result = InvitationAcceptanceResult.Accepted
+                Result = InvitationAcceptanceResult.Accepted,
+                OwnerHasAccount = true
             };
 
             var response = dto.Adapt<AcceptTenantInvitationResponse>();
 
             response.TenantRequestId.Should().Be(dto.TenantRequestId);
             response.Status.Should().Be("Provisioning");
+            response.OwnerHasAccount.Should().BeTrue();
         }
 
         [Fact]

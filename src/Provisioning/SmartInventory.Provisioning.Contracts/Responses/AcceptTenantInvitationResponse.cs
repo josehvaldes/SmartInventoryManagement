@@ -21,5 +21,8 @@ namespace SmartInventory.Provisioning.Contracts.Responses
 
         /// <summary>The email of the tenant owner.</summary>
         public string OwnerEmail { get; set; } = string.Empty;
+
+        /// <summary>The owner already has an account: set up the tenant with <c>tenantsetup/existing-owner</c>.</summary>
+        public bool OwnerHasAccount { get; set; }
     }
 }
