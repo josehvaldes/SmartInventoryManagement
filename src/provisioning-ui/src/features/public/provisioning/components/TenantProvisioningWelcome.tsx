@@ -32,7 +32,7 @@ function StateContent({ state, searchParams }: { state: InvitationState, searchP
                 </CardHeader>
             );
         case 'accepted':
-            if (state.status == 'Completed') {
+            if (state.status === 'Completed') {
                     return (
                         <CardHeader>
                             <CardTitle>This tenant is already set up</CardTitle>

@@ -80,7 +80,7 @@ export function TenantSetupForm({ code, invitation }: {code: string, invitation:
                                     placeholder="Enter your owner name"
                                     required
                                     value={ownerName}
-                                    onChange={(e) => setOwnerName(e.target.value)}
+                                    onChange={(e) => { setOwnerName(e.target.value)} }
                                         aria-invalid={!!fieldErrors.ownerName}
                                         aria-describedby={fieldErrors.ownerName ? 'ownerName-error' : undefined}
                                  />
@@ -94,7 +94,7 @@ export function TenantSetupForm({ code, invitation }: {code: string, invitation:
                                         placeholder="Enter your tenant username"
                                         required
                                         value={tenantUsername}
-                                        onChange={(e) => setTenantUsername(e.target.value)}
+                                        onChange={(e) => { setTenantUsername(e.target.value)} }
                                         aria-invalid={!!fieldErrors.tenantUsername}
                                         aria-describedby={fieldErrors.tenantUsername ? 'tenantUsername-error' : undefined}
                                     />
@@ -123,7 +123,7 @@ export function TenantSetupForm({ code, invitation }: {code: string, invitation:
                                         placeholder="Enter your password"
                                         required
                                         value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
+                                        onChange={(e) => { setPassword(e.target.value)} }
                                         aria-invalid={!!fieldErrors.password}
                                         aria-describedby={fieldErrors.password ? 'password-error' : undefined}
                                     />
@@ -135,7 +135,7 @@ export function TenantSetupForm({ code, invitation }: {code: string, invitation:
                                         placeholder="Confirm your password"
                                         required
                                         value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        onChange={(e) => { setConfirmPassword(e.target.value)} }
                                         aria-invalid={!!fieldErrors.confirmPassword}
                                         aria-describedby={fieldErrors.confirmPassword ? 'confirmPassword-error' : undefined}
                                     />

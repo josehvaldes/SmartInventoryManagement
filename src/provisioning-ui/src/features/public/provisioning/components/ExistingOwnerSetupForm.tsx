@@ -71,7 +71,7 @@ export function ExistingOwnerSetupForm({ code, invitation }: { code: string, inv
                             autoComplete="current-password"
                             required
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => { setPassword(e.target.value)} }
                             aria-invalid={!!fieldErrors.password}
                             aria-describedby={fieldErrors.password ? 'password-error' : undefined}
                         />
