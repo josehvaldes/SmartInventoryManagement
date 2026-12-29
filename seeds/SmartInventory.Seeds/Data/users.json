@@ -50,7 +50,7 @@
     "email": "happy.bakery@example.com",
     "name": "Homer Simpson",
     "passwordHash": "AQAAAAEAACcQAAAAELpo10170luQf1mei1TxbRKmy4Mdz5U82Fp/qdhZAAGyguv7S1lHNVHdN2lT0vO7PQ==",
-    "password": "Viewer@123!",
+    "password": "Admin@123!",
     "isActive": true
   }
 ]
