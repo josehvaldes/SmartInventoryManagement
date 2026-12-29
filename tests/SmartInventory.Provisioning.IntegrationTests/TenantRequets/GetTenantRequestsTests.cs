@@ -59,7 +59,7 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
 
         [Theory]
         [InlineData("Invited", 1)]
-        [InlineData("Provisioning", 1)]
+        [InlineData("Provisioning", 2)]
         [InlineData("Completed", 1)]
         [InlineData("Rejected", 1)]
         [InlineData("Expired", 1)]

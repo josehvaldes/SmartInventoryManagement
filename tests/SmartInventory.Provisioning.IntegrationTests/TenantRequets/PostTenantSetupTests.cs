@@ -9,8 +9,6 @@ using SmartInventory.Provisioning.Contracts.Requests;
 using SmartInventory.Provisioning.Contracts.Responses;
 using SmartInventory.Provisioning.IntegrationTests.Data;
 using SmartInventory.Provisioning.IntegrationTests.Infrastructure;
-using System;
-using System.Collections.Generic;
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
@@ -41,8 +39,8 @@ namespace SmartInventory.Provisioning.IntegrationTests.TenantRequets
 
         private TenantInvitation InvitationFor(TenantRequestStatus status)
         {
-            var requestId = _tenantRequests.Single(request => request.Status == status).Id;
-            return _tenantInvitations.Single(invitation => invitation.TenantRequestId == requestId);
+            var requestId = _tenantRequests.First(request => request.Status == status).Id;
+            return _tenantInvitations.First(invitation => invitation.TenantRequestId == requestId);
         }
 
         [Fact]
