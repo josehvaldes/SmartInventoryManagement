@@ -78,9 +78,10 @@ The code today tries to revoke every active token of the user. Only the family i
 | 6 | No active membership, or the tenant is not `Active` | `403 tenant_access_denied` | None |
 | 7 | Valid | `200` with a new cookie | The token is rotated |
 
+- The table starts after `TenantResolutionMiddleware`, which runs before the handler and rejects a bad slug on its own (ADR 0004, section 1): `400` if it is invalid, `404` if it is unknown and `403 tenant_inactive` if its tenant is not `Active`. In those cases no row applies: the reuse check does not run, and the caller gets no token. Row 6 therefore covers a tenant that is not `Active` only when no slug is sent, or while the slug lookup is still cached.
 - Rows 1, 2, 3 and 5 return the same message, "Invalid or expired refresh token.", so the caller cannot tell them apart. Today the reuse has its own message.
 - Reuse is checked before expiry. `ExpiredRefreshTokenCleanupJob` keeps the tokens for 30 days after they expire to detect reuse, but today an expired token is rejected before the reuse check, so keeping them has no effect.
-- Reuse is also checked before the tenant, so sending another slug does not avoid the detection.
+- Reuse is also checked before the tenant, so sending the slug of another active tenant does not avoid the detection.
 - The token is revoked only in row 7, after every check has passed.
 
 ### 7. Error code of a missing membership
@@ -122,6 +123,7 @@ The existing rows are deleted because they hold raw tokens and nothing records t
 - **Access tokens after a reuse is detected.** They stay valid until they expire (15 minutes by default).
 - Account lockout, password recovery and an endpoint to deactivate users.
 - The role policies on the Inventory endpoints (KI-013).
+- The Hangfire dashboard. It is middleware, not an endpoint, so `TenantContextMiddleware` does not check it and a deactivated user can open it until their access token expires (KI-018).
 
 ## Implementation slices
 

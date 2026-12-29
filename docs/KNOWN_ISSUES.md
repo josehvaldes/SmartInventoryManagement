@@ -113,7 +113,7 @@ Source: `src/Inventory/SmartInventory.API/Controllers/V1`
 ### KI-018 Any authenticated user can open the Inventory Hangfire dashboard
 Source: `src/Inventory/SmartInventory.API` (`HangfireAuthorizationFilter.cs`)
 
-The filter checks only that the user is authenticated. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, it also shows the Provisioning jobs, which bypasses the `CanAccessHangfire` policy of the Provisioning dashboard. It needs a platform-level role, which the Inventory API does not have (ADR 0006).
+The filter checks only that the user is authenticated. The dashboard is middleware, not an endpoint, so `TenantContextMiddleware` skips it: a deactivated user, or one removed from the tenant, can still open it until their access token expires. The dashboard can retry, trigger and delete jobs, and it is not tenant-scoped. If both services use the same `HangfireDb`, it also shows the Provisioning jobs, which bypasses the `CanAccessHangfire` policy of the Provisioning dashboard. It needs a platform-level role, which the Inventory API does not have (ADR 0006).
 
 ### KI-024 The recurring job schedules are hard-coded
 Source: `src/Inventory/SmartInventory.Infrastructure/HostedServices/HangfireJobRegistrationService.cs`

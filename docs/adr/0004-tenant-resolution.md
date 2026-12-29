@@ -37,7 +37,7 @@ Two phases need different answers:
 - Authorization requires authentication by default, including endpoints without `[Authorize]`. `TenantContextMiddleware` validates every matched endpoint except those explicitly marked `[AllowAnonymous]` or `.AllowAnonymous()`.
 - It takes `tenantid` and `tenantrole` from the token, then loads the user's membership joined to the tenant (`GetTenantMembershipsQuery`, cached in Garnet for 30 s, keyed by tenant and user). The request is rejected when:
   - a claim is missing or invalid (`401 tenant_context_required`);
-  - there is no membership, the membership is inactive, or its role differs from the token claim (`403 tenant_access_denied`);
+  - there is no membership, the user or the membership is inactive, or the role of the membership differs from the token claim (`403 tenant_access_denied`);
   - the tenant is not `Active` (`403 tenant_inactive`);
   - a slug was sent (subdomain or header) and it differs from the token's tenant (`403 tenant_mismatch`).
 - This covers a user removed from a tenant mid-session, a suspended tenant, and a soft-deleted membership, within the cache TTL rather than at token expiry.
