@@ -33,6 +33,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             // Assign the mock DbSet to a variable before Returns (NSubstitute pitfall).
             var requests = MockDbSetHelper.CreateMockDbSet(new List<TenantRequest> { other, _request });
             _db.TenantRequests.Returns(requests);
+            SetUsers();
             _cacheKeyFactory.ById<TenantRequestDto>(_request.Id).Returns("tenantrequest-key");
             SetNow(CreatedAt.AddDays(1));
         }
@@ -97,9 +98,39 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
             _request.Status.Should().Be(TenantRequestStatus.Invited);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Should_ReturnOwnerHasAccount_When_AUserHasTheOwnerEmail(bool isActive)
+        {
+            var owner = User.CreateActive("John Existing", "john.existing", "john@contoso.com", "hash");
+            owner.IsActive = isActive;
+            SetUsers(owner);
+
+            var result = await Handle(Code);
+
+            result.OwnerHasAccount.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task Should_ReturnOwnerHasNoAccount_When_NoUserHasTheOwnerEmail()
+        {
+            SetUsers(User.CreateActive("Jane Other", "jane.other", "jane@other.com", "hash"));
+
+            var result = await Handle(Code);
+
+            result.OwnerHasAccount.Should().BeFalse();
+        }
+
         private Task<Application.Features.TenantInvitations.DTO.AcceptTenantInvitationResultDto> Handle(string code) =>
             new AcceptTenantInvitationCommandHandler(_db, _cacheKeyFactory, _cache, _timeProvider)
                 .Handle(new AcceptTenantInvitationCommand(code), TestContext.Current.CancellationToken);
+
+        private void SetUsers(params User[] users)
+        {
+            var dbSet = MockDbSetHelper.CreateMockDbSet(users.ToList());
+            _db.Users.Returns(dbSet);
+        }
 
         private void SetNow(DateTime utcNow) => _timeProvider.GetUtcNow().Returns(new DateTimeOffset(utcNow));
 

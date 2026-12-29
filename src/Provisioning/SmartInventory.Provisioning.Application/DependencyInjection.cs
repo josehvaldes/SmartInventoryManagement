@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Provisioning.Application.Common.Behaviors;
 using SmartInventory.Provisioning.Application.Common.Cache;
+using SmartInventory.Provisioning.Application.Features.TenantSetup;
 
 namespace SmartInventory.Provisioning.Application
 {
@@ -28,6 +29,7 @@ namespace SmartInventory.Provisioning.Application
             services.AddScoped<ICacheKeyFactory, CacheKeyFactory>();
             
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddScoped<ITenantSetupService, TenantSetupService>();
 
             services.TryAddSingleton(TimeProvider.System);
 

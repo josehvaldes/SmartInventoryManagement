@@ -22,6 +22,8 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.DTO
         // The email of the tenant owner.
         public string OwnerEmail { get; set; } = string.Empty;
 
+        // A user, active or not, already has the owner's email.
+        public bool OwnerHasAccount { get; set; }
 
         // Not part of the response: the endpoint turns it into the HTTP status code.
         public InvitationAcceptanceResult Result { get; set; }

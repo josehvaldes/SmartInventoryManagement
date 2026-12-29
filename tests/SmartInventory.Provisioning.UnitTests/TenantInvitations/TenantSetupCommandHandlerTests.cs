@@ -10,6 +10,7 @@ using SmartInventory.Provisioning.Application.Common.Exceptions;
 using SmartInventory.Provisioning.Application.Common.Interfaces;
 using SmartInventory.Provisioning.Application.Common.Security;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
+using SmartInventory.Provisioning.Application.Features.TenantSetup;
 using SmartInventory.Provisioning.Application.Features.TenantSetup.Commands;
 using SmartInventory.UnitTests.Common;
 using Xunit;
@@ -168,7 +169,7 @@ namespace SmartInventory.Provisioning.UnitTests.TenantInvitations
         }
 
         private Task<Application.Features.TenantSetup.DTO.TenantSetupDto> Handle(string code = Code) =>
-            new TenantSetupCommandHandler(_db, _hasher, _cacheKeyFactory, _cache)
+            new TenantSetupCommandHandler(_db, _hasher, new TenantSetupService(_db, _cacheKeyFactory, _cache))
                 .Handle(new TenantSetupCommand(code, "John Doe", "john.owner", Password), TestContext.Current.CancellationToken);
 
         private async Task AssertNothingAddedAsync()
