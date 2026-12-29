@@ -1,4 +1,4 @@
-import type { CreateTenantRequest, TenantRequestResponse, TenantSetupRequest, TenantSetupResponse } from "@/generated/api/types.gen";
+import type { CreateTenantRequest, ExistingOwnerTenantSetupRequest, TenantRequestResponse, TenantSetupRequest, TenantSetupResponse } from "@/generated/api/types.gen";
 
 export type TenantRequestInput = CreateTenantRequest;
 export type TenantRequest = CreateTenantRequest & TenantRequestResponse;
@@ -11,4 +11,5 @@ export type TenantRequestDecision = "Invited" | "Rejected";
 
 
 export type TenantSetupRequestInput = TenantSetupRequest;
+export type ExistingOwnerSetupInput = ExistingOwnerTenantSetupRequest;
 export type TenantSetupRequestResponse = TenantSetupResponse;

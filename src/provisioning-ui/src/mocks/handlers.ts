@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 import {
     type AcceptTenantInvitationRequest,
     type AcceptTenantInvitationResponse,
+    type ExistingOwnerTenantSetupRequest,
     type PagedResponseOfTenantRequestResponse,
     type TenantRequestResponse,
     type UpdateTenantRequestStatusRequest,
@@ -55,7 +56,13 @@ function seedTenantRequests(): TenantRequestResponse[] {
 export const EXPIRED_INVITATION_CODE = 'expired-code';
 export const REVOKED_INVITATION_CODE = 'revoked-code';
 export const UNKNOWN_INVITATION_CODE = 'unknown-code';
-// Accepted, but the tenant setup returns 409 because the owner's email already has an account.
+// The owner already has an account, so the setup asks for its password.
+export const EXISTING_OWNER_INVITATION_CODE = 'existing-owner-code';
+// The setup of an existing owner returns 401 for this password.
+export const WRONG_PASSWORD = 'wrong-password';
+// The setup of an existing owner returns 429 for this password.
+export const RATE_LIMITED_PASSWORD = 'too-many-attempts';
+// Accepted without an account, but the tenant setup returns 409: the account was created after the page was loaded.
 export const EXISTING_EMAIL_INVITATION_CODE = 'existing-email-code';
 // The tenant setup returns 409 for this username.
 export const TAKEN_USERNAME = 'taken.user';
@@ -137,6 +144,7 @@ export const handlers = [
             tenantRequestId: ACCEPTED_TENANT_REQUEST_ID, 
             status: code === COMPLETED_INVITATION_CODE ? 'Completed' : 'Provisioning',
             ...MOCK_INVITED_TENANT,
+            ownerHasAccount: code === EXISTING_OWNER_INVITATION_CODE,
          };
         return HttpResponse.json(response);
     }),
@@ -227,5 +235,30 @@ export const handlers = [
             tenantUsername: body.tenantUsername,
         };
         return HttpResponse.json(response);
-    })
+    }),
+
+    http.post('*/api/v1/public/tenantsetup/existing-owner', async ({ request }) => {
+        await simulateLatency('tenantSetup');
+        const { password } = await request.json() as ExistingOwnerTenantSetupRequest;
+
+        if (password === WRONG_PASSWORD) {
+            return HttpResponse.json(
+                { status: 401, title: 'Unauthorized', detail: 'The account could not be verified with this password.' },
+                { status: 401 });
+        }
+        if (password === RATE_LIMITED_PASSWORD) {
+            return HttpResponse.json({ status: 429, title: 'Too Many Requests', retryAfterSeconds: 60 }, { status: 429 });
+        }
+        const response: TenantSetupRequestResponse = {
+            tenantId: '11111111-1111-3333-3333-333333333333',
+            userId: '22222222-2222-2222-2222-222222222222',
+            role: 'Admin',
+            tenantStatus: 'Active',
+            tenantName: MOCK_INVITED_TENANT.tenantName,
+            tenantSlug: MOCK_INVITED_TENANT.slug,
+            tenantOwnerEmail: MOCK_INVITED_TENANT.ownerEmail,
+            tenantUsername: 'existing.owner',
+        };
+        return HttpResponse.json(response);
+    }),
 ];

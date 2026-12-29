@@ -8,6 +8,8 @@ export type AcceptedInvitation = {
     slug: string;
     ownerName: string;
     ownerEmail: string;
+    /** The owner's email already has an account, so the setup asks for its password. */
+    ownerHasAccount: boolean;
 };
 
 /**
@@ -26,5 +28,6 @@ export async function acceptInvitation(code: string): Promise<AcceptedInvitation
         tenantName: data.tenantName ?? "", 
         slug: data.slug ?? "", 
         ownerName: data.ownerName ?? "", 
-        ownerEmail: data.ownerEmail ?? "" };
+        ownerEmail: data.ownerEmail ?? "",
+        ownerHasAccount: data.ownerHasAccount ?? false };
 }

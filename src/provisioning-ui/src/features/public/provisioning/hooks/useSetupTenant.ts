@@ -1,7 +1,7 @@
 
-import { registerTenant } from '@/api/tenantRequests/tenantSetup';
+import { registerExistingOwnerTenant, registerTenant } from '@/api/tenantRequests/tenantSetup';
 import type { TenantSetupResponse } from '@/generated/api/types.gen';
-import type { TenantSetupRequestInput, TenantSetupRequestResponse } from '@/types/tenantRequest';
+import type { ExistingOwnerSetupInput, TenantSetupRequestInput, TenantSetupRequestResponse } from '@/types/tenantRequest';
 import { useCallback } from 'react';
 
 export function useSetupTenant() {
@@ -10,7 +10,9 @@ export function useSetupTenant() {
         const response: TenantSetupResponse = await registerTenant(data); 
         return response;
     }, []);
-        
-    
-    return {setupTenantRequest};
+
+    const setupExistingOwnerTenant = useCallback(
+        (data: ExistingOwnerSetupInput): Promise<TenantSetupRequestResponse> => registerExistingOwnerTenant(data), []);
+
+    return { setupTenantRequest, setupExistingOwnerTenant };
 }

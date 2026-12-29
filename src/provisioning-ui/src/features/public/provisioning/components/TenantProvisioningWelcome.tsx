@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAcceptInvitation, type InvitationState } from '../hooks/useAcceptInvitation';
+import { ExistingOwnerSetupForm } from './ExistingOwnerSetupForm';
 import { TenantSetupForm } from './TenantSetupForm';
 
 /**
@@ -39,7 +40,9 @@ function StateContent({ state, searchParams }: { state: InvitationState, searchP
                         </CardHeader>
                     );
                 }
-            return <TenantSetupForm code={searchParams.get('code') ?? ''} invitation={state} />;
+            return state.ownerHasAccount
+                ? <ExistingOwnerSetupForm code={searchParams.get('code') ?? ''} invitation={state} />
+                : <TenantSetupForm code={searchParams.get('code') ?? ''} invitation={state} />;
                 
         case 'expired':
             return (

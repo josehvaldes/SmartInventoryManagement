@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { acceptInvitation } from '@/api/tenantInvitations/tenantInvitations';
+import { acceptInvitation, type AcceptedInvitation } from '@/api/tenantInvitations/tenantInvitations';
 import { ApiError } from '@/api/common/apiError';
 
 export type InvitationState =
     | { kind: 'accepting' }
-    | { kind: 'accepted'; tenantRequestId: string, status: string, tenantName: string, slug: string, ownerName: string, ownerEmail: string }
+    | ({ kind: 'accepted' } & AcceptedInvitation)
     | { kind: 'expired' }
     | { kind: 'invalid' }
     | { kind: 'error'; message: string };
@@ -22,7 +22,7 @@ export function useAcceptInvitation(code: string | null): InvitationState {
         requestedCode.current = code;
 
         acceptInvitation(code)
-            .then(({ tenantRequestId, status, tenantName, slug, ownerName, ownerEmail }) => setState({ kind: 'accepted', tenantRequestId, status, tenantName, slug, ownerName, ownerEmail }))
+            .then((invitation) => setState({ kind: 'accepted', ...invitation }))
             .catch((e: unknown) => {
                 if (e instanceof ApiError && e.status === 410) {
                     setState({ kind: 'expired' });

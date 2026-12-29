@@ -16,7 +16,7 @@ interface ErrorDetails {
     instance: string;
     /** Validation messages by request property (422). */
     errors?: Record<string, string[]>;
-    /** What conflicts in a 409 of tenantsetup: username, email, slug or status. */
+    /** What conflicts in a 409 of the tenant setup endpoints: username, email, slug or status. */
     field?: string;
 }
 
