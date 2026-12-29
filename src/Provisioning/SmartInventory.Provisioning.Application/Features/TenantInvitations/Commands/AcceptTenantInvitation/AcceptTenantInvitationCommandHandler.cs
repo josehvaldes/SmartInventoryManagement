@@ -33,6 +33,9 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.Com
             // GetTenantRequestByIdQuery caches this request, and its status may have changed.
             await cache.RemoveAsync(cacheKeyFactory.ById<TenantRequestDto>(tenantRequest.Id));
 
+            // Only a caller with a valid code gets here, so this does not let anonymous callers look up emails.
+            var ownerHasAccount = await db.Users.AnyAsync(user => user.Email == tenantRequest.OwnerEmail, cancellationToken);
+
             return new AcceptTenantInvitationResultDto
             {
                 TenantRequestId = tenantRequest.Id,
@@ -42,6 +45,7 @@ namespace SmartInventory.Provisioning.Application.Features.TenantInvitations.Com
                 Slug = tenantRequest.Slug,
                 OwnerName = tenantRequest.OwnerName,
                 OwnerEmail = tenantRequest.OwnerEmail,
+                OwnerHasAccount = ownerHasAccount,
             };
         }
     }

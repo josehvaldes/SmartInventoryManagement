@@ -43,6 +43,15 @@
     "passwordHash": "AQAAAAEAACcQAAAAEBjrimDu5zBTpSWZa9sbQM5r9dk5LCEMh23DZRdnBpFAUUQ8l6yIcaoSlZhxbCWJcA==",
     "password": "Viewer@123!",
     "isActive": true
+  },
+  {
+    "id": "44444444-0000-0000-0000-000000000006",
+    "username": "happy.bakery",
+    "email": "happy.bakery@example.com",
+    "name": "Homer Simpson",
+    "passwordHash": "AQAAAAEAACcQAAAAELpo10170luQf1mei1TxbRKmy4Mdz5U82Fp/qdhZAAGyguv7S1lHNVHdN2lT0vO7PQ==",
+    "password": "Admin@123!",
+    "isActive": true
   }
 ]
 

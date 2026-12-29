@@ -48,8 +48,7 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Tenant isolation and tenant-scoped inventory access | ✅ |
 | Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
 | Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |
-| Provisioning: tenant setup by the owner: tenant, admin account and membership (API and UI) | ✅ only for owners without an existing account |
-| Provisioning: create the tenant and its first membership after the invitation is accepted | 🔲 pending |
+| Provisioning: tenant setup by the owner: tenant, admin account and membership (API and UI) | ✅ |
 | Provisioning: membership management, resend or revoke invitations | 🔲 pending |
 | Low-stock check job (Hangfire recurring job) | 🔲 scaffolded, logic pending |
 | Integration events through AWS SNS | 🔲 scaffolded, nothing is published |

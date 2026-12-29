@@ -56,8 +56,9 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
 app.UseSerilogRequestLogging();
-app.UseRateLimiter();
+// Before the rate limiter: otherwise a 429 has no CORS headers and the UI sees a network error.
 app.UseCors("DefaultCors");
+app.UseRateLimiter();
 
 app.UseAuthentication(); //  Add authentication middleware
 app.UseAuthorization();

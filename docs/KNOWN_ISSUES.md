@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-026`
+Next free ID: `KI-028`
 
 ## Provisioning
 
@@ -36,9 +36,14 @@ Source: [feature 0002](features/0002-invite-tenant-owner.md)
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
 
 ### KI-025 Concurrent tenant setup submissions return `500`
-Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup/Commands/TenantSetupCommandHandler.cs`, feature 0005
+Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup`, features 0005 and 0006
 
-The handler checks that the slug, username and email are free before it saves. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which `GlobalExceptionHandler` does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each setup is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
+Both setup handlers check that the slug is free before they save, and the one for new owners also checks the username and email. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which `GlobalExceptionHandler` does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each setup is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
+
+### KI-026 Behind a proxy, all clients share one rate limit
+Source: `AddRateLimiterConfig` in `src/Provisioning/SmartInventory.Provisioning.API/DependencyInjection.cs`, [feature 0006](features/0006-tenant-setup-existing-owner.md)
+
+The limits are counted per `RemoteIpAddress`, and the API does not read the forwarded headers. Behind the Azure Container Apps ingress (feature 0004) that address should be the proxy's, so all clients would share one count: 5 requests per minute for `tenantsetup/existing-owner`. One caller could then block every owner. This has not been checked in Azure. The fix is to configure the forwarded headers and trust only the ingress; trusting any proxy would let a caller choose its own address.
 
 ### KI-022 The Provisioning `/metrics` endpoint is public
 Source: [feature 0003](features/0003-implement-authorization-policies.md)
@@ -84,6 +89,11 @@ Source: `src/Inventory/SmartInventory.Identity.Infrastructure/Data/Configuration
 Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`
 
 `User.IsActive` is never checked, at login, on refresh or on each request. Only the tenant membership and the tenant status are checked, so a user is blocked by deactivating their memberships, not their account.
+
+### KI-027 A refresh token can switch the user to another tenant
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [ADR 0004](adr/0004-tenant-resolution.md) (Isolation and security, note 1), [feature 0006](features/0006-tenant-setup-existing-owner.md)
+
+`RefreshToken` does not store its tenant, so the handler picks the membership from the slug of the request. A refresh token issued for tenant A gives an access token for tenant B when the user has an active membership there, without the password and with the role of B. It never reaches a tenant where the user is not a member. Feature 0006 is the first flow that gives one user memberships in two tenants, so a stolen token of a `Member` in A can now act as `Admin` in B. ADR 0004 gives two options: store the tenant on the refresh token and require it to match, or make switching an explicit, audited endpoint.
 
 ### KI-013 The tenant role policies are not applied to the Inventory endpoints
 Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005

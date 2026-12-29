@@ -68,7 +68,7 @@ test('taken username is reported by the setup API', async ({ page }) => {
   await expect(page.getByRole('form', { name: 'Tenant Setup form' })).toBeVisible();
 });
 
-test('existing owner email shows the not supported message', async ({ page }) => {
+test('account created after the page was loaded asks to open the link again', async ({ page }) => {
   await page.goto('/provisioning?code=existing-email-code');
 
   await page.getByLabel('Tenant Username').fill('new.admin');
@@ -77,7 +77,7 @@ test('existing owner email shows the not supported message', async ({ page }) =>
   await page.getByRole('button', { name: 'Create tenant' }).click();
 
   await expect(page.getByLabel('Email')).toHaveAccessibleDescription(
-    'An account with this email already exists. Setting up a tenant with an existing account is not supported yet.');
+    'The account for this email has changed since this page was opened. Please open the invitation link again.');
   await expect(page.getByRole('form', { name: 'Tenant Setup form' })).toBeVisible();
 });
 

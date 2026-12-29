@@ -135,7 +135,7 @@ The policies are **not** applied to the Inventory endpoints in this feature (see
 	- status `Provisioning` → shows the setup form (replaces "Under construction"), prefilled from the response;
 	- status `Completed` → "This tenant is already set up";
 	- the expired and invalid cases stay as in feature 0002.
-- On submit it posts to `tenantsetup` with the `code` it kept. Server errors are shown on the form: `409` with the field that is taken, `422` with the field errors. When the field is the email, the form says: "An account with this email already exists. Setting up a tenant with an existing account is not supported yet."
+- On submit it posts to `tenantsetup` with the `code` it kept. Server errors are shown on the form: `409` with the field that is taken, `422` with the field errors. When the field is the email, the form says: "An account with this email already exists. Setting up a tenant with an existing account is not supported yet." *(Message replaced by [feature 0006](0006-tenant-setup-existing-owner.md), section 7.)*
 - On success it navigates to `TenantRegistrationComplete`, which shows the tenant name, slug, username, email and role, and explains that the owner signs in to the Inventory API with that slug. The data comes from the POST response (router state); there is no GET. Reloading the page keeps the data (the router state is in the browser history), opening it directly goes to the home page, and opening the invitation link again shows "This tenant is already set up".
 - MSW handlers: `tenantsetup` (success, `409`) and the extended `acceptinvitation` response, matched with `*/api/v1/...`.
 
@@ -146,6 +146,8 @@ The policies are **not** applied to the Inventory endpoints in this feature (see
 - A new known issue records that concurrent setup submissions return `500` (see 3).
 
 ### 10. Known limitation: owners who already have an account
+
+**Resolved by [feature 0006](0006-tenant-setup-existing-owner.md):** these owners set up the tenant with their existing account. The rest of this section describes the behaviour of feature 0005 alone.
 
 The model lets a user have memberships in several tenants, but this feature always creates a new `User`. An owner whose email is already registered gets `409` and cannot complete the setup; the request stays `Provisioning`, so they can complete it with the same invitation link once feature 0006 is available.
 
@@ -200,7 +202,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 | S14 | 4 | An accepted invitation (mocked) | The owner opens the activation link | The form shows the tenant name, slug and email read-only, and the role `Admin` | E2E |
 | S15 | 4 | The form filled in | The owner submits it | The completion page shows the tenant and owner data | E2E |
 | S16 | 4 | Mismatched passwords or a `409` from the API | The owner submits | The form shows the error on the field and stays open | E2E |
-| S17 | 4 | An email that already has an account (mocked `409`) | The owner submits | The form shows the "not supported yet" message | E2E |
+| S17 | 4 | An email that already has an account (mocked `409`) | The owner submits | The form shows the "not supported yet" message *(replaced by feature 0006, section 7)* | E2E |
 
 ## Tests
 - Unit: S1–S3 in `tests/SmartInventory.UnitTests`; S5–S11 in `tests/SmartInventory.Provisioning.UnitTests`. Existing tests that build tokens or users with roles are updated.

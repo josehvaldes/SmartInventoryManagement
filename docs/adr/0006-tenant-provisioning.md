@@ -48,6 +48,8 @@ This does not replace or modify the Inventory API's current custom JWT authentic
 
 The Provisioning API will not implement a separate local username/password authentication system.
 
+Note (feature 0006): when a tenant owner already has an Inventory account, the public tenant setup verifies the password of that account once, as proof of ownership. This is not an authentication system: it issues no token, creates no session and stores no second password.
+
 ### 3. Keep the existing monorepo and reuse shared assemblies
 
 The Provisioning API will be added to the existing GitHub monorepo. Reuse the existing `SmartInventory.Domain` and `SmartInventory.Infrastructure` assemblies where doing so is appropriate to reduce duplicate code and prevent divergent tenant/membership definitions.

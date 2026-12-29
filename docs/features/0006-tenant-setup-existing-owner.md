@@ -38,7 +38,7 @@ There is no username, name or confirm password: the account already has them.
 
 `POST /api/v1/public/tenantsetup/existing-owner` (in `PublicEndpoints.cs`, `.AllowAnonymous()`) with body `{ code, password }`.
 
-- It uses the `AuthEndpoints` rate limit policy (`.RequireRateLimiting("AuthEndpoints")`), because it verifies a password. The policy is already registered, but no Provisioning endpoint uses it yet.
+- It uses the `AuthEndpoints` rate limit policy (`.RequireRateLimiting("AuthEndpoints")`), because it verifies a password.
 - Both fields are required. The password rules for new passwords are not applied: an existing password may be older than them.
 
 | Response | When |
@@ -102,7 +102,7 @@ ADR 0006 states that the Provisioning API "will not implement a separate local u
 
 - An owner registered with a different email. They are treated as a new owner; to use their account they must request the tenant with the registered email.
 - Password recovery. An owner who forgot the password cannot complete the setup.
-- Inviting other users to a tenant, and switching tenants without logging in again.
+- Inviting other users to a tenant, and switching tenants without logging in again. The Inventory API already allows an implicit switch through the refresh token; see KI-027 in [`docs/KNOWN_ISSUES.md`](../KNOWN_ISSUES.md).
 
 ## Implementation slices
 
@@ -117,7 +117,7 @@ There are no entity changes and no EF migration.
 - [ ] The setup creates an `Active` tenant and an `Admin` membership, completes the request, and creates no user.
 - [ ] The existing user and their other memberships do not change.
 - [ ] A wrong password or an inactive user returns `401` and changes nothing.
-- [ ] The owner can log in to the Inventory API with the same credentials and either tenant slug.
+- [ ] The owner can log in to the Inventory API with the same credentials and either tenant slug. *(The automated test is deferred, see S11.)*
 - [ ] The setup of a new owner (feature 0005) works as before.
 
 ## Testing scenarios
@@ -138,7 +138,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 | S8 | 1 | An unknown code | The command is handled | `EntityNotFoundException` | Unit |
 | S9 | 1 | A request already `Completed`, or a taken slug | The command is handled | A conflict, and nothing is added | Unit |
 | S10 | 2 | A body without code or password | The API validator runs | It fails on that field | Unit |
-| S11 | 2 | A `Member` of tenant A who owns the request for tenant B | `POST tenantsetup/existing-owner`, then log in with each slug | `tenantrole` is `Member` in A and `Admin` in B | Integration |
+| S11 | 2 | A `Member` of tenant A who owns the request for tenant B | `POST tenantsetup/existing-owner` | The owner has an active `Member` membership in A and an `Admin` one in B. *Deferred:* after logging in with each slug, `tenantrole` is `Member` in A and `Admin` in B | Integration |
 | S12 | 2 | More attempts than `AuthEndpointsPermitLimit` in a minute | `POST tenantsetup/existing-owner` | `429` | Integration |
 | S13 | 3 | `ownerHasAccount` is `true` (mocked) | The owner opens the activation link | The form asks only for the password | E2E |
 | S14 | 3 | The correct password (mocked) | The owner submits | The completion page shows the tenant | E2E |
@@ -147,6 +147,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 ## Tests
 - Unit: S1–S10 in `tests/SmartInventory.Provisioning.UnitTests`. The unit tests of `TenantSetupCommandHandler` must keep passing after the extraction.
 - Integration: S11 and S12 are written by the developer after the slices.
+- Deferred from S11: the login to the Inventory API with each slug. It belongs to the Inventory tests, not to Provisioning, so this feature only tests that the setup stores the `Admin` membership and leaves the existing one and the user unchanged. No test covers the login of a user with memberships in two tenants yet.
 - E2E: S13–S15 in `tests/provisioning-ui-tests/e2e/public`, with mocked API responses.
 
 ## Definition of done

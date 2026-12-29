@@ -103,6 +103,31 @@ namespace SmartInventory.Provisioning.API.Endpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .AllowAnonymous();
+
+            // Feature 0006: the owner already has an account and proves it with its password.
+            app.MapPost("/public/tenantsetup/existing-owner", async (
+                IMediator mediator,
+                [FromBody] ExistingOwnerTenantSetupRequest request,
+                IValidator<ExistingOwnerTenantSetupRequest> validator,
+                CancellationToken cancellationToken) =>
+            {
+                var validationResult = await validator.ValidateAsync(request, cancellationToken);
+                validationResult.ThrowIfInvalid();
+
+                var command = new ExistingOwnerTenantSetupCommand(request.Code.Trim(), request.Password);
+                var result = await mediator.Send(command, cancellationToken);
+
+                return TypedResults.Ok(result.Adapt<TenantSetupResponse>());
+
+            }).WithName("ExistingOwnerTenantSetup")
+            .Produces<TenantSetupResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting("AuthEndpoints") // It verifies a password.
+            .AllowAnonymous();
         }
     }
 }

@@ -37,20 +37,30 @@ export function toSetupErrors(error: unknown): { fields: SetupFieldErrors; messa
         return { fields: {}, message: 'We could not set up your tenant. Please try again later.' };
     }
 
+    if (error.status === 401) {
+        // Also an inactive account: the API does not say which one.
+        return { fields: { password: 'We could not verify your account with this password.' }, message: null };
+    }
+
+    if (error.status === 429) {
+        return { fields: {}, message: 'Too many attempts. Please wait a minute and try again.' };
+    }
+
     if (error.status === 409) {
         switch (error.field) {
             case 'username':
                 return { fields: { tenantUsername: 'This username is already taken.' }, message: null };
             case 'email':
+                // The form depends on whether the owner has an account, and that changed after the page was loaded.
                 return {
-                    fields: { email: 'An account with this email already exists. Setting up a tenant with an existing account is not supported yet.' },
+                    fields: { email: 'The account for this email has changed since this page was opened. Please open the invitation link again.' },
                     message: null,
                 };
             case 'slug':
                 // The owner cannot change the slug, so this is not a field error.
                 return { fields: {}, message: 'A tenant with this slug already exists. Please contact us.' };
             case 'status':
-                return { fields: {}, message: 'This tenant is already set up. You can sign in with the account you created.' };
+                return { fields: {}, message: 'This tenant is already set up. You can sign in with your account.' };
         }
     }
 

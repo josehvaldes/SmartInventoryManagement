@@ -126,5 +126,22 @@
     "decidedBy": null,
     "decidedAt": null,
     "decisionReason": null
+  },
+
+  {
+    "id": "aaaaaaaa-0000-0000-0000-000000000009",
+    "ownerName": "Homer Simpson",
+    "ownerEmail": "happy.bakery@example.com",
+    "tenantName": "happy bakery inc",
+    "slug": "happy-bakery",
+    "phoneNumber": "+1-635-555-0986",
+    "status": 2,
+    "errorMessage": "",
+    "invitationCode": "",
+    "createdAt": "2026-12-01T09:30:00Z",
+    "decidedById": null,
+    "decidedBy": null,
+    "decidedAt": null,
+    "decisionReason": null
   }
 ]

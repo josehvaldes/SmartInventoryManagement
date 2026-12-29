@@ -34,5 +34,14 @@
     "acceptedAt": null,
     "revokedAt": null,
     "createdAt": "2026-11-10T08:00:00Z"
+  },
+  {
+    "id": "bbbbbbbb-0000-0000-0000-000000000005",
+    "tenantRequestId": "aaaaaaaa-0000-0000-0000-000000000009",
+    "invitationCodeHash": "CDASTjIL1ccDZbWm9UJlX_6hw9xm1rhkVA7b1gEPEkj",
+    "expiresAt": "2027-11-17T08:00:00Z",
+    "acceptedAt": "2026-11-20T12:30:00Z",
+    "revokedAt": null,
+    "createdAt": "2026-11-01T08:00:00Z"
   }
 ]
