@@ -147,6 +147,8 @@ The policies are **not** applied to the Inventory endpoints in this feature (see
 
 ### 10. Known limitation: owners who already have an account
 
+**Resolved by [feature 0006](0006-tenant-setup-existing-owner.md):** these owners set up the tenant with their existing account. The rest of this section describes the behaviour of feature 0005 alone.
+
 The model lets a user have memberships in several tenants, but this feature always creates a new `User`. An owner whose email is already registered gets `409` and cannot complete the setup; the request stays `Provisioning`, so they can complete it with the same invitation link once feature 0006 is available.
 
 This feature only keeps the way open for 0006: users are not tied to a tenant (see 4), and login already selects the membership by the tenant slug.
