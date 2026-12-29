@@ -29,7 +29,8 @@ Two phases need different answers:
 
 ### 2. Token generation is tenant-bound
 - `JwtTokenService.GenerateAccessToken` requires an active `TenantMembership` for the resolved tenant and adds two claims: `tenantid` (Guid) and `tenantrole` (`TenantRole`). Without a resolved tenant or an active membership the token is not issued (`403 tenant_access_denied`).
-- The tenant comes from the resolved slug (step 1), not from the request body. The same rule applies to the refresh-token flow because it also calls `GenerateAccessToken`.
+- The tenant comes from the resolved slug (step 1), not from the request body.
+- A refresh takes the tenant from the stored refresh token (`RefreshToken.TenantId`), not from the slug. A slug of another tenant is rejected with `403 tenant_mismatch`, and a request without a slug works. Before [feature 0007](../features/0007-inventory-session-hardening.md) the slug decided the tenant here too.
 
 ### 3. Authenticated resolution: JWT hint + cached DB validation (`TenantContextMiddleware`)
 - Two middleware, one per phase. Pipeline order in `Program.cs`: exception handler, rate limiter, CORS, authentication, authorization, `TenantResolutionMiddleware`, `TenantContextMiddleware`.
@@ -84,7 +85,7 @@ ADR 0005 (planned): Tenant read isolation (`HasQueryFilter`) and tenant-aware ap
 Concerns and improvements found while comparing this ADR with the current code. They have not been triaged: each may or may not be fixed in this ADR. Items are grouped by theme and roughly ordered by impact.
 
 ## Isolation and security
-Defered to next ADR
+Resolved by [feature 0007](../features/0007-inventory-session-hardening.md): the tenant is stored on the refresh token and a slug of another tenant is rejected. To change tenant, the user logs in again.
 1. **Refresh token is not tenant-bound.** `RefreshToken` has no `TenantId`, and `/refresh-token` is anonymous, so the tenant of the new access token comes from whatever slug the caller sends. A refresh cookie issued for tenant A can mint a token for tenant B, if the user has a membership there, without re-entering the password. This is an implicit tenant switch. Either store the tenant on the refresh token and require it to match, or make switching an explicit, audited endpoint (see note 13).
 
 ## Resolution behaviour

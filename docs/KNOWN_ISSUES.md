@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-028`
+Next free ID: `KI-030`
 
 ## Provisioning
 
@@ -75,15 +75,15 @@ Source: `src/Inventory/SmartInventory.Infrastructure.AWS/EventPublisher/SNSEvent
 
 It is the only registered `IIntegrationEventPublisher`, and it only logs a "not implemented" warning. Stock level changes (`StockLevelChangedEventHandler`) are therefore never published outside the API.
 
-### KI-010 Detecting a reused refresh token does not revoke the active tokens
-Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`
+### KI-028 Two simultaneous refreshes with the same token create two valid tokens
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [feature 0007](features/0007-inventory-session-hardening.md)
 
-When a revoked token is presented again, `RevokeTokenFamilyAsync` marks the user's active tokens as revoked and the handler then throws. `UnitOfWorkBehavior` saves only when the handler returns normally, so the revocation is discarded. The caller gets `401`, but a stolen active token keeps working until it expires. The integration test for the replay checks only the `401`. The handler needs to return a result instead of throwing, as the accept invitation handler does.
+`RefreshToken` has no concurrency token. Two requests can read the same token as active, and both rotate it, so the family gets two active tokens and the reuse is not detected at that moment. Presenting the old token again revokes both. The fix is a concurrency token on `RefreshToken`, and mapping the conflict to the same `401` as an invalid token.
 
-### KI-027 A refresh token can switch the user to another tenant
-Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [ADR 0004](adr/0004-tenant-resolution.md) (Isolation and security, note 1), [feature 0006](features/0006-tenant-setup-existing-owner.md)
+### KI-029 The login time reveals which usernames exist
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`, [feature 0007](features/0007-inventory-session-hardening.md)
 
-`RefreshToken` does not store its tenant, so the handler picks the membership from the slug of the request. A refresh token issued for tenant A gives an access token for tenant B when the user has an active membership there, without the password and with the role of B. It never reaches a tenant where the user is not a member. Feature 0006 is the first flow that gives one user memberships in two tenants, so a stolen token of a `Member` in A can now act as `Admin` in B. ADR 0004 gives two options: store the tenant on the refresh token and require it to match, or make switching an explicit, audited endpoint.
+An unknown username is answered without verifying a password hash, so the `401` arrives faster than for a wrong password, although the response is the same. The rate limit on the endpoint makes it slow to exploit. The fix is to verify the password against a fixed hash when the user does not exist.
 
 ### KI-013 The tenant role policies are not applied to the Inventory endpoints
 Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005

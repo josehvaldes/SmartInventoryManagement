@@ -44,6 +44,7 @@ namespace SmartInventory.API.Controllers.V1
         /// <summary>
         /// Issues a new access token using the refresh token stored in the HttpOnly cookie.
         /// Implements refresh token rotation: the old refresh token is revoked and a new one is issued.
+        /// The tenant is the one of the refresh token; a slug of another tenant is rejected.
         /// </summary>
         [HttpPost("refresh-token")]
         [AllowAnonymous]
@@ -54,11 +55,16 @@ namespace SmartInventory.API.Controllers.V1
             if (string.IsNullOrWhiteSpace(refreshToken))
                 return Unauthorized(new { Message = "No refresh token provided." });
 
-            var response = await mediator.Send(new RefreshTokenCommand(refreshToken));
+            var result = await mediator.Send(new RefreshTokenCommand(refreshToken));
 
-            SetRefreshTokenCookie(response.RawRefreshToken!, response.RefreshTokenExpiry);
+            // Thrown here and not in the handler: the revocation of the token family is already saved.
+            if (result.Outcome == RefreshTokenOutcome.ReuseDetected)
+                throw new UnauthorizedAccessException(RefreshTokenCommandHandler.InvalidTokenMessage);
 
-            return Ok(response);
+            var session = result.Session!;
+            SetRefreshTokenCookie(session.RawRefreshToken!, session.RefreshTokenExpiry);
+
+            return Ok(session);
         }
 
         /// <summary>

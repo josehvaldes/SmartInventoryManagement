@@ -3,7 +3,6 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using SmartInventory.Application.Common.Behaviors;
 using SmartInventory.Application.Features.Auth.Commands;
-using SmartInventory.Contracts.Responses.Auth;
 using Xunit;
 
 namespace SmartInventory.UnitTests.Auth
@@ -15,7 +14,7 @@ namespace SmartInventory.UnitTests.Auth
         [Fact]
         public async Task Should_LogTheNameAndNotTheToken_When_RequestIsARefresh()
         {
-            var entries = await LogEntriesOf<RefreshTokenCommand, LoginResponse>(new RefreshTokenCommand(RawToken));
+            var entries = await LogEntriesOf<RefreshTokenCommand, RefreshTokenResult>(new RefreshTokenCommand(RawToken));
 
             entries.Should().Contain(entry => entry.Contains(nameof(RefreshTokenCommand)));
             entries.Should().NotContain(entry => entry.Contains(RawToken));
