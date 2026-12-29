@@ -1,7 +1,7 @@
 # Feature 0005 Tenant Setup Form
 
 ## Status: 
-Proposed 
+Accepted
 
 ## Date: 
 2026-12-21

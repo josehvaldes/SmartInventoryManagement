@@ -1,7 +1,7 @@
 # Feature 0006 Tenant Setup for Existing Owners
 
 ## Status: 
-Proposed
+Accepted
 
 ## Date: 
 2026-12-23
@@ -159,7 +159,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 ## Open questions
 
 - Is the note in ADR 0006 (see 8) acceptable, or should the password check be a decision of its own in a new ADR?
-
+Answer: is acceptable.
 ## Related ADRS or Features
 - ADR 0002: Multi-Tenant Isolation Model (a user can have several memberships)
 - ADR 0004: Tenant resolution
