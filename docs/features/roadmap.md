@@ -8,3 +8,4 @@
 4. Feature 0004 deployment of Provisioning platform in Azure
 5. Feature 0005 Tenant Setup Form
 6. Feature 0006 Tenant Setup for Existing Owners (features/0006-tenant-setup-existing-owner.md)
+7. Feature 0007 Inventory Session Hardening (features/0007-inventory-session-hardening.md)
