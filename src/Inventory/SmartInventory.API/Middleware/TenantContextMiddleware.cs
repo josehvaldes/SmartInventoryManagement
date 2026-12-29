@@ -58,6 +58,11 @@ namespace SmartInventory.API.Middleware
                 throw new TenantException(TenantErrorCodes.AccessDenied, $"No membership for user {userContext.UserId} in tenant {tenantId}.", StatusCodes.Status403Forbidden);
             }
 
+            if (!membership.UserIsActive)
+            {
+                throw new TenantException(TenantErrorCodes.AccessDenied, $"User {userContext.UserId} is inactive.", StatusCodes.Status403Forbidden);
+            }
+
             var referedSlug = TenantUtils.GetSlug(context, tenantResolutionSettings.Value);
             if (!string.IsNullOrEmpty(referedSlug) && !string.Equals(referedSlug, membership.Tenant.Slug, StringComparison.OrdinalIgnoreCase))
             {

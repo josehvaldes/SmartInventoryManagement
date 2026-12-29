@@ -85,11 +85,6 @@ Source: `src/Inventory/SmartInventory.Identity.Infrastructure/Data/Configuration
 
 `RefreshToken.Token` and `ReplacedByToken` hold the raw values, so anyone who can read the `Auth.RefreshTokens` table can use the active tokens. Invitation codes already follow the rule of storing only the hash.
 
-### KI-012 Deactivated users can log in
-Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`
-
-`User.IsActive` is never checked, at login, on refresh or on each request. Only the tenant membership and the tenant status are checked, so a user is blocked by deactivating their memberships, not their account.
-
 ### KI-027 A refresh token can switch the user to another tenant
 Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [ADR 0004](adr/0004-tenant-resolution.md) (Isolation and security, note 1), [feature 0006](features/0006-tenant-setup-existing-owner.md)
 

@@ -29,10 +29,19 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 throw new UnauthorizedAccessException("Invalid credentials");
             }
 
-            var tenantMembership = db.TenantMemberships.AsNoTracking().Where(tm => tm.UserId == user.Id && tenantContext.ResolvedTenantId == tm.TenantId).Include(tm => tm.Tenant).FirstOrDefault();
+            // Same message as a wrong password, so the caller cannot tell that the account exists.
+            if (!user.IsActive)
+            {
+                logger.LogWarning("Login attempt of the inactive user {UserId}", user.Id);
+                throw new UnauthorizedAccessException("Invalid credentials");
+            }
+
+            var tenantMembership = await db.TenantMemberships.AsNoTracking()
+                .Include(tm => tm.Tenant)
+                .FirstOrDefaultAsync(tm => tm.UserId == user.Id && tm.TenantId == tenantContext.ResolvedTenantId, ct);
             if (tenantMembership == null || !tenantMembership.IsActive || tenantMembership.Tenant.Status != TenantStatus.Active)
             {
-                throw new TenantException(TenantErrorCodes.ContextRequired, $"User {user.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
+                throw new TenantException(TenantErrorCodes.AccessDenied, $"User {user.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
             }
 
             var accessToken = jwt.GenerateAccessToken(user, tenantMembership);

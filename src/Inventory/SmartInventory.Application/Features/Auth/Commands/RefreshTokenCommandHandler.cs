@@ -41,22 +41,26 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 throw new UnauthorizedAccessException("Token reuse detected. Please log in again.");
             }
 
-            // Rotate: revoke the old token and issue a new one (refresh token rotation)
-            existing.IsRevoked = true;
+            if (!existing.User.IsActive)
+            {
+                logger.LogWarning("Refresh attempt of the inactive user {UserId}.", existing.UserId);
+                throw new UnauthorizedAccessException("Invalid or expired refresh token.");
+            }
 
-            var tenantMembership = db.TenantMemberships.AsNoTracking()
-                .Where(tm => tm.UserId == existing.User.Id && tenantContext.ResolvedTenantId == tm.TenantId)
-                .Include(tm => tm.Tenant).FirstOrDefault();
+            var tenantMembership = await db.TenantMemberships.AsNoTracking()
+                .Include(tm => tm.Tenant)
+                .FirstOrDefaultAsync(tm => tm.UserId == existing.UserId && tm.TenantId == tenantContext.ResolvedTenantId, ct);
 
             if (tenantMembership == null || !tenantMembership.IsActive || tenantMembership.Tenant.Status != TenantStatus.Active)
             {
-                throw new TenantException(TenantErrorCodes.ContextRequired, $"User {existing.User.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
+                throw new TenantException(TenantErrorCodes.AccessDenied, $"User {existing.User.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
             }
-
 
             var newAccessToken = jwt.GenerateAccessToken(existing.User, tenantMembership);
             var (newRefreshTokenValue, newRefreshTokenExpiry) = jwt.GenerateRefreshToken();
 
+            // Rotate: revoke the old token and issue a new one (refresh token rotation)
+            existing.IsRevoked = true;
             existing.ReplacedByToken = newRefreshTokenValue;
 
             db.RefreshTokens.Add(new RefreshToken
