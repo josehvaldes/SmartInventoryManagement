@@ -41,7 +41,9 @@ namespace SmartInventory.Application.Features.Auth.Commands
             {
                 // A revoked token was presented: a replay attack or a stolen token. The family is revoked, so whoever
                 // holds its active token must log in again. Do not throw here: the revocation would not be saved.
-                await RevokeFamilyAsync(existing.FamilyId, ct);
+                // Only the family, not every session of the user: a second device whose token had been revoked here
+                // would count as another reuse on its next refresh and close the session the user has just opened.
+                await db.RevokeFamilyAsync(existing.FamilyId, ct);
                 logger.LogWarning(
                     "Refresh token reuse detected for user {UserId}. Token family {FamilyId} revoked.",
                     existing.UserId, existing.FamilyId);
@@ -85,18 +87,6 @@ namespace SmartInventory.Application.Features.Auth.Commands
                 RawRefreshToken = newRefreshTokenValue,
                 RefreshTokenExpiry = newRefreshTokenExpiry
             });
-        }
-
-        // Only the family, not every session of the user: a second device whose token had been revoked here
-        // would count as another reuse on its next refresh and close the session the user has just opened.
-        private async Task RevokeFamilyAsync(Guid familyId, CancellationToken ct)
-        {
-            var activeTokens = await db.RefreshTokens
-                .Where(rt => rt.FamilyId == familyId && !rt.IsRevoked)
-                .ToListAsync(ct);
-
-            foreach (var token in activeTokens)
-                token.Revoke();
         }
     }
 }

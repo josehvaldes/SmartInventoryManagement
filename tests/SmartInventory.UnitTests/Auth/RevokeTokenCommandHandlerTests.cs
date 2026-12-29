@@ -15,6 +15,7 @@ namespace SmartInventory.UnitTests.Auth
 
         private readonly IAuthDbContext _db = Substitute.For<IAuthDbContext>();
         private readonly RefreshToken _token;
+        // Another session of the same user, so another family.
         private readonly RefreshToken _otherToken;
 
         public RevokeTokenCommandHandlerTests()
@@ -23,16 +24,27 @@ namespace SmartInventory.UnitTests.Auth
             var tenant = SessionTestData.CreateTenant("contoso");
             _token = SessionTestData.CreateRefreshToken(RawToken, user, tenant);
             _otherToken = SessionTestData.CreateRefreshToken("other-token", user, tenant);
-            var refreshTokens = MockDbSetHelper.CreateMockDbSet(new List<RefreshToken> { _otherToken, _token });
-            _db.RefreshTokens.Returns(refreshTokens);
+            SetTokens(_otherToken, _token);
         }
 
         [Fact]
-        public async Task Should_RevokeOnlyThatToken_When_TheRawValueOfAnActiveTokenIsSent()
+        public async Task Should_RevokeOnlyThatSession_When_TheRawValueOfAnActiveTokenIsSent()
         {
             await Handle(RawToken);
 
             _token.IsRevoked.Should().BeTrue();
+            _otherToken.IsRevoked.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task Should_RevokeTheActiveTokenOfTheFamily_When_ARotatedTokenIsSent()
+        {
+            var active = _token.Rotate("active-hash", DateTime.UtcNow.AddDays(7));
+            SetTokens(_otherToken, _token, active);
+
+            await Handle(RawToken);
+
+            active.IsRevoked.Should().BeTrue();
             _otherToken.IsRevoked.Should().BeFalse();
         }
 
@@ -54,7 +66,7 @@ namespace SmartInventory.UnitTests.Auth
         }
 
         [Fact]
-        public async Task Should_FinishWithoutError_When_TokenIsAlreadyRevoked()
+        public async Task Should_FinishWithoutError_When_TheWholeFamilyIsAlreadyRevoked()
         {
             _token.Revoke();
 
@@ -62,6 +74,12 @@ namespace SmartInventory.UnitTests.Auth
 
             _token.IsRevoked.Should().BeTrue();
             _otherToken.IsRevoked.Should().BeFalse();
+        }
+
+        private void SetTokens(params RefreshToken[] tokens)
+        {
+            var set = MockDbSetHelper.CreateMockDbSet(tokens.ToList());
+            _db.RefreshTokens.Returns(set);
         }
 
         private Task Handle(string token) =>

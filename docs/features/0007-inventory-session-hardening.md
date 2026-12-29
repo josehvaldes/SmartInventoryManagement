@@ -64,6 +64,8 @@ To change tenant, the user logs in again with the other slug.
 
 The code today tries to revoke every active token of the user. Only the family is revoked because, once the change is really saved, revoking everything causes a loop: a second device still holds a token revoked by the first detection, its next refresh counts as another reuse, and it closes the session the user has just opened again.
 
+**Logout revokes the family too.** `RevokeTokenCommandHandler` revokes the active tokens of the family of any known token, including one that is already revoked. Otherwise a logout with an old token (its refresh response was lost, or a thief rotated it first) would answer `204` and leave the active token working. The response is `204` in every case, and an already revoked token is logged as a warning.
+
 ### 6. Order of the refresh checks
 
 | # | Check | Response | Changes saved |
@@ -136,6 +138,7 @@ Each slice ends with everything building and its tests passing.
 - [ ] A login with a wrong password, an unknown username or an inactive user gives the same response.
 - [ ] A refresh token never gives an access token for a tenant other than the one it was issued for.
 - [ ] After a reused token is presented, the active token of that session no longer works, and the user's other sessions still do.
+- [ ] After a logout, no refresh token of that session works, even if the cookie held an old one.
 - [ ] `Auth.RefreshTokens` contains no raw token, and no refresh token appears in the logs.
 - [ ] A user with memberships in two tenants can log in to each one with its slug and gets the role of that tenant.
 
@@ -158,7 +161,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 | S9 | 2 | An active refresh token | `Rotate` is called | The token is revoked and points to the new hash; the new token has the same user, tenant and family | Unit |
 | S10 | 2 | A revoked refresh token | `Rotate` is called | It throws | Unit |
 | S11 | 2 | An active token | The revoke command is handled with its raw value | The token is revoked | Unit |
-| S12 | 2 | An unknown or already revoked token | The revoke command is handled | It finishes without an error and changes nothing | Unit |
+| S12 | 2 | An unknown token, or one whose whole family is revoked | The revoke command is handled | It finishes without an error and changes nothing | Unit |
 | S13 | 3 | A valid token of tenant A, with the slug of A or without a slug | The refresh is handled | `Refreshed`, with an access token for A | Unit |
 | S14 | 3 | A valid token of tenant A and a user who is also a member of B | The refresh is handled with the slug of B | `403 tenant_mismatch`, and the token is not rotated | Unit |
 | S15 | 3 | A rotated token and the active token of its family | The refresh is handled with the rotated one | It returns `ReuseDetected` without throwing, and the active token is revoked | Unit |
@@ -171,10 +174,12 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 | S22 | 3 | A user who is a `Member` in A and an `Admin` in B | They log in with each slug | `tenantrole` is `Member` in A and `Admin` in B (deferred from feature 0006, S11) | Integration |
 | S23 | 1 | A logged-in user who is then deactivated | They call an endpoint with their access token | `403 tenant_access_denied` | Integration |
 | S24 | 2 | A login | The `Auth.RefreshTokens` row is read | It holds the hash of the cookie value, not the value | Integration |
+| S25 | 3 | A rotated token, the active token of its family and another session of the user | The revoke command is handled with the rotated one | The active token is revoked, and the other session is not | Unit |
+| S26 | 3 | A session that has been refreshed once | `POST revoke` with the first token, and then a refresh with the second one | `204`, and then `401` | Integration |
 
 ## Tests
-- Unit: S1–S19 in `tests/SmartInventory.UnitTests/Auth`. `SecurityHelperTests` stays in the Provisioning unit tests with the new `using`.
-- Integration: S20–S24 are written by the developer after the slices, in `tests/SmartInventory.IntegrationTests/Sessions`.
+- Unit: S1–S19 and S25 in `tests/SmartInventory.UnitTests/Auth`. `SecurityHelperTests` stays in the Provisioning unit tests with the new `using`.
+- Integration: S20–S24 and S26 are written by the developer after the slices, in `tests/SmartInventory.IntegrationTests/Sessions`.
 - **S20 is the test that proves KI-010 is fixed.** A unit test sees the tokens change in memory even when they are never saved. S15 only checks that the handler returns instead of throwing.
 - S22 and S23 need a real access token, but the integration tests replace the authentication with `TestAuthHandler`, which always signs in the legacy user. S22 can read the claims of the returned token. S23 can deactivate the legacy user, and must activate it again because the `Auth` tables are not cleaned between tests.
 - S21 and S22 need a user with two memberships, which the seed data does not have. The tests should add it themselves.

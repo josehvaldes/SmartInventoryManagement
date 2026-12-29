@@ -186,6 +186,22 @@ namespace SmartInventory.IntegrationTests.Sessions
             otherResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
+        // Feature 0007, S26.
+        [Fact]
+        public async Task Should_RejectTheActiveToken_When_TheUserLogsOutWithARotatedToken()
+        {
+            using var loginResponse = await LoginAsync();
+            var firstToken = GetRefreshToken(loginResponse);
+            using var refreshResponse = await PostWithRefreshCookieAsync("/api/v1/auth/refresh-token", firstToken);
+            refreshResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            using var revokeResponse = await PostWithRefreshCookieAsync("/api/v1/auth/revoke", firstToken);
+            using var activeResponse = await PostWithRefreshCookieAsync("/api/v1/auth/refresh-token", GetRefreshToken(refreshResponse));
+
+            revokeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            activeResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
         // Feature 0007, S21.
         [Fact]
         public async Task Should_ReturnTenantMismatchAndKeepTheToken_When_RefreshingWithTheSlugOfAnotherTenantOfTheUser()
