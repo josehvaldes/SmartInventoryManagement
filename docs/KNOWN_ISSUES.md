@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-027`
+Next free ID: `KI-028`
 
 ## Provisioning
 
@@ -89,6 +89,11 @@ Source: `src/Inventory/SmartInventory.Identity.Infrastructure/Data/Configuration
 Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`
 
 `User.IsActive` is never checked, at login, on refresh or on each request. Only the tenant membership and the tenant status are checked, so a user is blocked by deactivating their memberships, not their account.
+
+### KI-027 A refresh token can switch the user to another tenant
+Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/RefreshTokenCommandHandler.cs`, [ADR 0004](adr/0004-tenant-resolution.md) (Isolation and security, note 1), [feature 0006](features/0006-tenant-setup-existing-owner.md)
+
+`RefreshToken` does not store its tenant, so the handler picks the membership from the slug of the request. A refresh token issued for tenant A gives an access token for tenant B when the user has an active membership there, without the password and with the role of B. It never reaches a tenant where the user is not a member. Feature 0006 is the first flow that gives one user memberships in two tenants, so a stolen token of a `Member` in A can now act as `Admin` in B. ADR 0004 gives two options: store the tenant on the refresh token and require it to match, or make switching an explicit, audited endpoint.
 
 ### KI-013 The tenant role policies are not applied to the Inventory endpoints
 Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005
