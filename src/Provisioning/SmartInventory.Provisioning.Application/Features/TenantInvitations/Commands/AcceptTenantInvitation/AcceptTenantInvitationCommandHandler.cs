@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.Provisioning.Application.Common.Cache;
 using SmartInventory.Provisioning.Application.Common.Exceptions;
 using SmartInventory.Provisioning.Application.Common.Interfaces;
-using SmartInventory.Provisioning.Application.Common.Security;
 using SmartInventory.Provisioning.Application.Features.TenantInvitations.DTO;
 using SmartInventory.Provisioning.Application.Features.TenantRequests.DTO;
 

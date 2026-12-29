@@ -64,6 +64,8 @@ When the user opens the link after the invitation expired, the acceptance is ski
 
 ### 3. Security helper (`SmartInventory.Provisioning.Application/Common/Security/Hash.cs`)
 
+> Moved by [feature 0007](0007-inventory-session-hardening.md): `Hash` is now in `SmartInventory.Identity.Abstractions/Security`, shared by both services. `InvitationCode` stays here.
+
 ```csharp
 using System.Security.Cryptography;
 using System.Text;

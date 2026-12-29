@@ -8,81 +8,85 @@ using SmartInventory.Contracts.Responses.Auth;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Domain.Identity;
 using SmartInventory.Identity.Abstractions.Persistence;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.Application.Features.Auth.Commands
 {
+    // The order of the checks matters (docs/features/0007, section 6): reuse goes first, so an expired token or
+    // the slug of another tenant does not hide it, and the token is rotated only after every check has passed.
     public class RefreshTokenCommandHandler(
         IAuthDbContext db,
         IJwtTokenService jwt,
         ITenantContext tenantContext,
         ILogger<RefreshTokenCommandHandler> logger)
-        : ICommandHandler<RefreshTokenCommand, LoginResponse>
+        : ICommandHandler<RefreshTokenCommand, RefreshTokenResult>
     {
-        public async Task<LoginResponse> Handle(RefreshTokenCommand cmd, CancellationToken ct)
-        {
-            var existing = await db.RefreshTokens
-                .Include(rt => rt.User).FirstOrDefaultAsync(rt => rt.Token == cmd.RefreshToken, ct);
+        /// <summary>The same message for every rejected token, so the caller cannot tell the reasons apart.</summary>
+        public const string InvalidTokenMessage = "Invalid or expired refresh token.";
 
-            if (existing is null || existing.ExpiresAt <= DateTime.UtcNow)
+        public async Task<RefreshTokenResult> Handle(RefreshTokenCommand cmd, CancellationToken ct)
+        {
+            var tokenHash = Hash.ComputeSha256Hash(cmd.RefreshToken);
+            var existing = await db.RefreshTokens
+                .Include(rt => rt.User)
+                .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, ct);
+
+            if (existing is null)
             {
-                logger.LogWarning("Unknown or expired refresh token used.");
-                throw new UnauthorizedAccessException("Invalid or expired refresh token.");
+                logger.LogWarning("Unknown refresh token used.");
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
             }
 
             if (existing.IsRevoked)
             {
-                // A revoked token was presented — this indicates a replay attack or token theft.
-                // Revoke every token in the family (all tokens descended from the same root)
-                // to force the legitimate user to re-authenticate.
-                await RevokeTokenFamilyAsync(existing.UserId, ct);
+                // A revoked token was presented: a replay attack or a stolen token. The family is revoked, so whoever
+                // holds its active token must log in again. Do not throw here: the revocation would not be saved.
+                // Only the family, not every session of the user: a second device whose token had been revoked here
+                // would count as another reuse on its next refresh and close the session the user has just opened.
+                await db.RevokeFamilyAsync(existing.FamilyId, ct);
                 logger.LogWarning(
-                    "Refresh token reuse detected for user {UserId}. Entire token family revoked.",
-                    existing.UserId);
-                throw new UnauthorizedAccessException("Token reuse detected. Please log in again.");
+                    "Refresh token reuse detected for user {UserId}. Token family {FamilyId} revoked.",
+                    existing.UserId, existing.FamilyId);
+                return RefreshTokenResult.ReuseDetected;
             }
 
-            // Rotate: revoke the old token and issue a new one (refresh token rotation)
-            existing.IsRevoked = true;
+            if (existing.ExpiresAt <= DateTime.UtcNow)
+            {
+                logger.LogWarning("Expired refresh token used by user {UserId}.", existing.UserId);
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
 
-            var tenantMembership = db.TenantMemberships.AsNoTracking()
-                .Where(tm => tm.UserId == existing.User.Id && tenantContext.ResolvedTenantId == tm.TenantId)
-                .Include(tm => tm.Tenant).FirstOrDefault();
+            // The tenant comes from the token. A slug can only be rejected, never obeyed (ADR 0004).
+            if (tenantContext.ResolvedTenantId != Guid.Empty && tenantContext.ResolvedTenantId != existing.TenantId)
+            {
+                throw new TenantException(TenantErrorCodes.Mismatch, $"Requested tenant {tenantContext.ResolvedTenantId} does not match the tenant {existing.TenantId} of the refresh token of user {existing.UserId}.", StatusCodes.Status403Forbidden);
+            }
+
+            if (!existing.User.IsActive)
+            {
+                logger.LogWarning("Refresh attempt of the inactive user {UserId}.", existing.UserId);
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            var tenantMembership = await db.TenantMemberships.AsNoTracking()
+                .Include(tm => tm.Tenant)
+                .FirstOrDefaultAsync(tm => tm.UserId == existing.UserId && tm.TenantId == existing.TenantId, ct);
 
             if (tenantMembership == null || !tenantMembership.IsActive || tenantMembership.Tenant.Status != TenantStatus.Active)
             {
-                throw new TenantException(TenantErrorCodes.ContextRequired, $"User {existing.User.Id} has no active membership in tenant {tenantContext.ResolvedTenantId}.", StatusCodes.Status403Forbidden);
+                throw new TenantException(TenantErrorCodes.AccessDenied, $"User {existing.UserId} has no active membership in tenant {existing.TenantId}.", StatusCodes.Status403Forbidden);
             }
-
 
             var newAccessToken = jwt.GenerateAccessToken(existing.User, tenantMembership);
             var (newRefreshTokenValue, newRefreshTokenExpiry) = jwt.GenerateRefreshToken();
 
-            existing.ReplacedByToken = newRefreshTokenValue;
+            db.RefreshTokens.Add(existing.Rotate(Hash.ComputeSha256Hash(newRefreshTokenValue), newRefreshTokenExpiry));
 
-            db.RefreshTokens.Add(new RefreshToken
-            {
-                Token = newRefreshTokenValue,
-                UserId = existing.UserId,
-                ExpiresAt = newRefreshTokenExpiry
-            });
-
-            return new LoginResponse(newAccessToken, existing.User.Username, jwt.AccessTokenExpirySeconds)
+            return RefreshTokenResult.Refreshed(new LoginResponse(newAccessToken, existing.User.Username, jwt.AccessTokenExpirySeconds)
             {
                 RawRefreshToken = newRefreshTokenValue,
                 RefreshTokenExpiry = newRefreshTokenExpiry
-            };
-        }
-
-        // Revokes all active tokens belonging to the user — used when a reuse attack is detected.
-        // Targets only non-expired tokens to keep the UPDATE set small.
-        private async Task RevokeTokenFamilyAsync(Guid userId, CancellationToken ct)
-        {
-            var activeTokens = await db.RefreshTokens
-                .Where(rt => rt.UserId == userId && !rt.IsRevoked && rt.ExpiresAt > DateTime.UtcNow)
-                .ToListAsync(ct);
-
-            foreach (var t in activeTokens)
-                t.IsRevoked = true;
+            });
         }
     }
 }

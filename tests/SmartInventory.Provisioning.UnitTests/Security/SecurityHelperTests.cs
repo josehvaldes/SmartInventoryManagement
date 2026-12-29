@@ -1,4 +1,5 @@
 using FluentAssertions;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.Provisioning.Application.Common.Security;
 using Xunit;
 

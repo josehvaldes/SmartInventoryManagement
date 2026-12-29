@@ -86,7 +86,7 @@ At least one appropriately configured server must be running for each queue with
 Hangfire becomes the single background-job framework for the solution, so the Inventory API no longer uses Quartz.NET. This supersedes the Quartz.NET references in ADR 0001 and ADR 0002 (see Superseded decisions).
 
 - `SmartInventory.Infrastructure` registers a Hangfire client with SQL Server storage from `ConnectionStrings:HangfireDb`, and the Inventory API hosts its own Hangfire server for the `inventory-jobs`, `notifications-jobs`, and `default` queues. The server is not started during build-time OpenAPI document generation.
-- `HangfireJobRegistrationService` registers the recurring jobs at startup: `LowStockCheckJob` (every 5 minutes, `inventory-jobs` queue; logic still pending) and `ExpiredRefreshTokenCleanupJob` (daily at 03:00, `default` queue).
+- `HangfireJobRegistrationService` registers the recurring jobs at startup: `LowStockCheckJob` (every 5 minutes, `inventory-jobs` queue; logic still pending) and `ExpiredRefreshTokenCleanupJob` (daily at 03:00, `inventory-jobs` queue).
 - The Hangfire dashboard is exposed at `/hangfire`, protected by `HangfireAuthorizationFilter`.
 
 ## Superseded decisions

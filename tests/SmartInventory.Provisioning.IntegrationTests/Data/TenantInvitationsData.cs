@@ -1,7 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SmartInventory.Domain.Identity;
-using SmartInventory.Provisioning.Application.Common.Security;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.UnitTests.Common;
 
 namespace SmartInventory.Provisioning.IntegrationTests.Data

@@ -3,5 +3,5 @@ using MediatR;
 
 namespace SmartInventory.Application.Features.Auth.Commands
 {
-    public record RevokeTokenCommand(string RefreshToken) : ICommand<Unit>;
+    public record RevokeTokenCommand(string RefreshToken) : ICommand<Unit>, ISensitiveRequest;
 }

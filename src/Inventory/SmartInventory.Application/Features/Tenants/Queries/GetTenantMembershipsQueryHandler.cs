@@ -12,7 +12,9 @@ namespace SmartInventory.Application.Features.Tenants.Queries
         {
             var memberships = await dbContext.TenantMemberships.AsNoTracking()
                 .Where(tm => tm.TenantId == request.TenantId && tm.UserId == request.UserId)
-                .Include(tm => tm.Tenant).FirstOrDefaultAsync(cancellationToken);
+                .Include(tm => tm.Tenant)
+                .Include(tm => tm.User)
+                .FirstOrDefaultAsync(cancellationToken);
 
             var membershipDto = memberships?.Adapt<TenantMembershipDto>();
             return membershipDto;

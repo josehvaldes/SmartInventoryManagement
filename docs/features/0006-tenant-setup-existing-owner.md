@@ -102,7 +102,7 @@ ADR 0006 states that the Provisioning API "will not implement a separate local u
 
 - An owner registered with a different email. They are treated as a new owner; to use their account they must request the tenant with the registered email.
 - Password recovery. An owner who forgot the password cannot complete the setup.
-- Inviting other users to a tenant, and switching tenants without logging in again. The Inventory API already allows an implicit switch through the refresh token; see KI-027 in [`docs/KNOWN_ISSUES.md`](../KNOWN_ISSUES.md).
+- Inviting other users to a tenant, and switching tenants without logging in again. When this feature was written, the Inventory API allowed an implicit switch through the refresh token (KI-027); [feature 0007](0007-inventory-session-hardening.md) removed it, so changing tenant needs a new login.
 
 ## Implementation slices
 
@@ -147,7 +147,7 @@ One row per behaviour, written as Given/When/Then. **Level** says where the scen
 ## Tests
 - Unit: S1–S10 in `tests/SmartInventory.Provisioning.UnitTests`. The unit tests of `TenantSetupCommandHandler` must keep passing after the extraction.
 - Integration: S11 and S12 are written by the developer after the slices.
-- Deferred from S11: the login to the Inventory API with each slug. It belongs to the Inventory tests, not to Provisioning, so this feature only tests that the setup stores the `Admin` membership and leaves the existing one and the user unchanged. No test covers the login of a user with memberships in two tenants yet.
+- Deferred from S11: the login to the Inventory API with each slug. It belongs to the Inventory tests, not to Provisioning, so this feature only tests that the setup stores the `Admin` membership and leaves the existing one and the user unchanged. The login of a user with memberships in two tenants is covered by S22 of [feature 0007](0007-inventory-session-hardening.md).
 - E2E: S13–S15 in `tests/provisioning-ui-tests/e2e/public`, with mocked API responses.
 
 ## Definition of done
