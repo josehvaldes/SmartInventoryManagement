@@ -14,10 +14,10 @@ using SmartInventory.Application.Features.Products.Commands.GetUploadUrl;
 using SmartInventory.Application.Features.Products.Commands.UploadProduct;
 using SmartInventory.Application.Features.Products.Queries.GetProductById;
 using SmartInventory.Application.Features.Products.Queries.GetAllProducts;
-using SmartInventory.Contracts.Requests;
 using SmartInventory.Contracts.Requests.Products;
 using SmartInventory.Contracts.Responses;
 using SmartInventory.Contracts.Responses.Products;
+using SmartInventory.Domain.Enums;
 using ValidationException = SmartInventory.Application.Common.Exceptions.ValidationException;
 
 namespace SmartInventory.API.Controllers.V1
@@ -31,7 +31,8 @@ namespace SmartInventory.API.Controllers.V1
         IValidator<CreateProductRequest> productValidator,
         IValidator<IFormFile> fileValidator,
         IValidator<UploadProductRequest> uploadRequestValidator,
-        IValidator<GetUploadUrlRequest> getUploadUrlRequestValidator
+        IValidator<GetUploadUrlRequest> getUploadUrlRequestValidator,
+        IValidator<GetProductsRequest> getProductsRequestValidator
         ) : ControllerBase
     {
         [HttpPost]
@@ -100,10 +101,16 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpGet]
         [Authorize(Policy = PolicyConstants.MemberPolicy)]
-        public async Task<IActionResult> GetAll([FromQuery] GetPagingRequest request)
+        public async Task<IActionResult> GetAll([FromQuery] GetProductsRequest request)
         {
             logger.LogInformation("Received request to get all products.");
-            var pagedResult = await mediator.Send(new GetAllProductsQuery(request.PageNumber, request.PageSize));
+            (await getProductsRequestValidator.ValidateAsync(request)).ThrowIfInvalid();
+
+            ProductCategory? category = string.IsNullOrEmpty(request.Category)
+                ? null
+                : Enum.Parse<ProductCategory>(request.Category, ignoreCase: true);
+            var pagedResult = await mediator.Send(
+                new GetAllProductsQuery(request.PageNumber, request.PageSize, request.Search, category, request.IsActive));
 
             var items = pagedResult.Items.Adapt<List<ProductResponse>>();
             foreach (var item in items)

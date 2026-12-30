@@ -36,7 +36,7 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 
 | Area | Status |
 |------|--------|
-| Products: create, read, delete, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
+| Products: create, read, delete, search, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
 | Products: update | 🔲 domain only |
 | Warehouses: create, read, delete, paging, address value object | ✅ |
 | Warehouses: update | 🔲 pending |

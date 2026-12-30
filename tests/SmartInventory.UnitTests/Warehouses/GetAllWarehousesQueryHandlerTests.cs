@@ -61,5 +61,19 @@ namespace SmartInventory.UnitTests.Warehouses
             result.Should().NotBeNull();
             result.Items.Should().BeEmpty();
         }
+
+        [Fact]
+        public async Task Should_FollowTheCodeWithoutRepeatedOrMissingWarehouses_When_PagesAreConsecutive()
+        {
+            var unordered = _warehouses.OrderByDescending(warehouse => warehouse.Code).ToList();
+            var warehousesSet = MockDbSetHelper.CreateMockDbSet(unordered);
+            _db.Warehouses.Returns(warehousesSet);
+
+            var first = await _handler.Handle(new GetAllWarehousesQuery(1, 2), CancellationToken.None);
+            var second = await _handler.Handle(new GetAllWarehousesQuery(2, 2), CancellationToken.None);
+
+            first.Items.Concat(second.Items).Select(warehouse => warehouse.Code)
+                .Should().Equal(_warehouses.Select(warehouse => warehouse.Code).Order().Take(4));
+        }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartInventory.Application.Common.Cache;
 using SmartInventory.Application.Common.Interfaces;
 using SmartInventory.Application.Common.Models;
+using SmartInventory.Application.Common.Paging;
 using SmartInventory.Application.Features.Warehouses.DTO;
 
 namespace SmartInventory.Application.Features.Warehouses.Queries.GetAllWarehouses
@@ -16,10 +17,11 @@ namespace SmartInventory.Application.Features.Warehouses.Queries.GetAllWarehouse
         {
             var totalCount = await db.Warehouses.CountAsync(cancellationToken);
 
+            // The code is unique in a tenant, so the order is always the same.
             var warehouses = await db.Warehouses
                 .AsNoTracking()
-                .Skip((request.PageNumber - 1) * request.PageSize)
-                .Take(request.PageSize)
+                .OrderBy(warehouse => warehouse.Code)
+                .TakePage(request.PageNumber, request.PageSize)
                 .ToListAsync(cancellationToken);
 
             var warehouseDtos = warehouses.Adapt<List<WarehouseDto>>();

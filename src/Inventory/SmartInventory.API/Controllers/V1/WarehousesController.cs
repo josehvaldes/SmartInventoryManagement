@@ -26,7 +26,8 @@ namespace SmartInventory.API.Controllers.V1
     public class WarehousesController(IMediator mediator,
             ILogger<WarehousesController> logger,
             ILinkService linkService,
-            IValidator<CreateWarehouseRequest> warehouseValidator
+            IValidator<CreateWarehouseRequest> warehouseValidator,
+            IValidator<GetPagingRequest> pagingValidator
         ) : ControllerBase
     {
         [HttpPost]
@@ -61,6 +62,8 @@ namespace SmartInventory.API.Controllers.V1
         public async Task<IActionResult> GetAll([FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get all warehouses");
+            (await pagingValidator.ValidateAsync(request)).ThrowIfInvalid();
+
             var pagedResult = await mediator.Send(new GetAllWarehousesQuery(request.PageNumber, request.PageSize));
 
             var items = pagedResult.Items.Adapt<List<WarehouseResponse>>();
