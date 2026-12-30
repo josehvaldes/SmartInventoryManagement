@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-030`
+Next free ID: `KI-031`
 
 ## Provisioning
 
@@ -35,10 +35,10 @@ Source: [feature 0002](features/0002-invite-tenant-owner.md)
 
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
 
-### KI-025 Concurrent tenant setup submissions return `500`
-Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup`, features 0005 and 0006
+### KI-025 Concurrent requests that create the same tenant or user return `500`
+Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup`, features 0005 and 0006; `src/Inventory/SmartInventory.Application/Features/Users`, [feature 0008](features/0008-inventory-readiness.md)
 
-Both setup handlers check that the slug is free before they save, and the one for new owners also checks the username and email. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which `GlobalExceptionHandler` does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each setup is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
+Both setup handlers check that the slug is free before they save, and the one for new owners also checks the username and email. `POST /users` of the Inventory API checks the username and email in the same way. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which the `GlobalExceptionHandler` of each API does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each request is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
 
 ### KI-026 Behind a proxy, all clients share one rate limit
 Source: `AddRateLimiterConfig` in `src/Provisioning/SmartInventory.Provisioning.API/DependencyInjection.cs`, [feature 0006](features/0006-tenant-setup-existing-owner.md)
@@ -84,6 +84,11 @@ Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/Refresh
 Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCommandHandler.cs`, [feature 0007](features/0007-inventory-session-hardening.md)
 
 An unknown username is answered without verifying a password hash, so the `401` arrives faster than for a wrong password, although the response is the same. The rate limit on the endpoint makes it slow to exploit. The fix is to verify the password against a fixed hash when the user does not exist.
+
+### KI-030 The admin knows the first password of the users they add, and the users cannot change it
+Source: `src/Inventory/SmartInventory.Application/Features/Users/Commands/RegisterTenantUser`, [feature 0008](features/0008-inventory-readiness.md)
+
+`POST /users` takes the password from the tenant admin, so the admin can sign in as that user, and no endpoint lets a user change their own password. The fix is an endpoint to change the password, and then an invitation by email where the user chooses it, which needs a real email sender (KI-006).
 
 ### KI-014 Concurrent stock reductions can lose an update
 Source: `src/Inventory/SmartInventory.Infrastructure/Data/Configurations/StockConfiguration.cs`

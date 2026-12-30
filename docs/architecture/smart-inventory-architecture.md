@@ -106,6 +106,7 @@ SmartInventory/
 │   │   │   ├── FormFileValidator.cs
 │   │   │   ├── GetUploadUrlRequestValidator.cs
 │   │   │   ├── LoginRequestValidator.cs
+│   │   │   ├── RegisterTenantUserRequestValidator.cs
 │   │   │   └── UploadProductRequestValidator.cs
 │   │   ├── Properties/             # Launch settings
 │   │   ├── Logs/                   # Serilog file sink output (runtime-generated)
@@ -126,6 +127,9 @@ SmartInventory/
 │   │   │   ├── Stocks/
 │   │   │   │   ├── Queries/        # GetStockByProductId (Query, Handler)
 │   │   │   │   └── DTO/            # StockDto
+│   │   │   ├── Users/
+│   │   │   │   ├── Commands/       # RegisterTenantUser (Command, Handler, Validator)
+│   │   │   │   └── DTO/            # TenantUserDto
 │   │   │   └── Warehouses/
 │   │   │       ├── Commands/       # CreateWarehouse, DeleteWarehouse (Command, Handler, Validator)
 │   │   │       ├── Queries/        # GetAllWarehouses, GetWarehouseById (Query, Handler)
@@ -420,7 +424,7 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 
 The provisioning boundary handles platform-level tenant lifecycle operations independently of the tenant-scoped Inventory API. Its API uses ASP.NET Core minimal endpoints, API versioning, FluentValidation, ProblemDetails, rate limiting, CORS, and Microsoft Entra ID authentication. Platform administration and token audiences remain separate from Inventory's JWT authentication; see [ADR 0006](../adr/0006-tenant-provisioning.md).
 
-The React and TypeScript SPA uses MSAL for authentication, TanStack Query for server state, and a generated API client. Provisioning application and contract projects define use cases and HTTP models; infrastructure provides caching and job scheduling. Shared identity infrastructure supplies `AuthDbContext`. Provisioning owns tenant and membership lifecycle writes, while Inventory owns inventory business data.
+The React and TypeScript SPA uses MSAL for authentication, TanStack Query for server state, and a generated API client. Provisioning application and contract projects define use cases and HTTP models; infrastructure provides caching and job scheduling. Shared identity infrastructure supplies `AuthDbContext`. Provisioning owns tenant and membership lifecycle writes, while Inventory owns inventory business data. There is one exception: a tenant admin adds `Manager` and `Member` users to their own tenant through the Inventory API ([ADR 0006](../adr/0006-tenant-provisioning.md) §4).
 
 The API registers a Hangfire client and uses SQL Server via `ConnectionStrings:HangfireDb`. `SmartInventory.Provisioning.Worker` is a separate host that runs Hangfire jobs against the same storage. It listens to the provisioning, notifications, and default queues. The API can also host a server when `Hangfire:UseInternalServer` is `true`; that server additionally listens to cleanup. The checked-in API setting is `false`, so an appropriately configured worker or other Hangfire server must run to process queued jobs. Running both hosts causes them to consume their shared queues concurrently.
 
@@ -682,7 +686,7 @@ Under `SmartInventory.Identity.Infrastructure`
 
 ### 5. Authentication & Authorization 
 
-- Inventory uses JWT-based tenant-scoped authentication and authorization.
+- Inventory uses JWT-based tenant-scoped authentication and authorization. Every endpoint names a policy (`AdminOnly`, `Operator` or `Member`) that checks the role of the user in the tenant.
 - Provisioning uses Entra ID authentication and a separate platform authorization boundary.
 - Shared identity persistence includes users and tenant membership data.
 

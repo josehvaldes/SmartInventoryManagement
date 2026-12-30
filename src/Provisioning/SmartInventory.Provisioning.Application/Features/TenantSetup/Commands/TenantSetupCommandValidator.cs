@@ -1,6 +1,6 @@
 ﻿
 using FluentValidation;
-using SmartInventory.Provisioning.Application.Common.Security;
+using SmartInventory.Identity.Abstractions.Security;
 
 namespace SmartInventory.Provisioning.Application.Features.TenantSetup.Commands
 {

@@ -284,6 +284,38 @@
         }
       }
     },
+    "/api/v1/Users": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTenantUserRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTenantUserRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTenantUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/Warehouses": {
       "post": {
         "tags": [
@@ -511,6 +543,26 @@
         "type": "string",
         "format": "binary"
       },
+      "RegisterTenantUserRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "RemoveStockRequest": {
         "required": [
           "productId",
@@ -558,6 +610,9 @@
     },
     {
       "name": "Stocks"
+    },
+    {
+      "name": "Users"
     },
     {
       "name": "Warehouses"

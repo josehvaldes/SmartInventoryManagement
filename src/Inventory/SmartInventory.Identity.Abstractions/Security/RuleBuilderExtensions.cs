@@ -1,7 +1,8 @@
 ﻿using FluentValidation;
 
-namespace SmartInventory.Provisioning.Application.Common.Security
+namespace SmartInventory.Identity.Abstractions.Security
 {
+    // Shared by both services, so there is one policy for new passwords.
     public static class RuleBuilderExtensions
     {
         public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> ruleBuilder, int minimumLength = 12, int maximumLength = 128)

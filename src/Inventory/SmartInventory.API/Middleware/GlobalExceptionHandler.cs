@@ -20,6 +20,7 @@ namespace SmartInventory.API.Middleware
                 EntityNotFoundException    => (StatusCodes.Status404NotFound,            "Not Found"),
                 ValidationException => (StatusCodes.Status422UnprocessableEntity, "Validation Error"),
                 UnauthorizedAccessException=> (StatusCodes.Status401Unauthorized,        "Unauthorized"),
+                UserConflictException      => (StatusCodes.Status409Conflict,            "User Conflict"),
                 BrokenCircuitException=> (StatusCodes.Status503ServiceUnavailable, "Service temporarily Unavailable"),
                 TenantException tenantException => (tenantException.StatusCode, "Tenant Error"),
                 _                          => (StatusCodes.Status500InternalServerError, "Server Error")
@@ -70,6 +71,15 @@ namespace SmartInventory.API.Middleware
                     Title = title,
                     Detail = detail,
                     Instance = httpContext.Request.Path
+                },
+                // The name of the property as data, like the tenant setup conflicts of the Provisioning API.
+                UserConflictException conflictException => new ProblemDetails
+                {
+                    Status = statusCode,
+                    Title = title,
+                    Detail = detail,
+                    Instance = httpContext.Request.Path,
+                    Extensions = { ["field"] = conflictException.Property }
                 },
                 _ => new ProblemDetails
                 {

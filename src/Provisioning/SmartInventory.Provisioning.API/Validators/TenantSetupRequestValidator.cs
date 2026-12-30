@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using SmartInventory.Provisioning.Application.Common.Security;
+using SmartInventory.Identity.Abstractions.Security;
 using SmartInventory.Provisioning.Contracts.Requests;
 
 namespace SmartInventory.Provisioning.API.Validators
