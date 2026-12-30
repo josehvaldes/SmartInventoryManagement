@@ -9,3 +9,5 @@
 5. Feature 0005 Tenant Setup Form
 6. Feature 0006 Tenant Setup for Existing Owners (features/0006-tenant-setup-existing-owner.md)
 7. Feature 0007 Inventory Session Hardening (features/0007-inventory-session-hardening.md)
+8. Feature 0008 Inventory readiness for MCP development (features/0008-inventory-readiness.md)
+9. Feature 0009 OAuth server for the Inventory API(features/0009-inventory-oauth-server.md)
