@@ -105,10 +105,10 @@ Source: `src/Inventory/SmartInventory.Application/Features/Stocks/Commands/Remov
 
 No `StockTransaction` is created: `Stock.LastTransactionId` gets a random Guid that refers to nothing. `Stock.RemoveStock` also sets `LastStockTakeDate`, which is meant for the last physical count.
 
-### KI-017 Product update, warehouse update and stock query have no endpoints
+### KI-017 Product update and warehouse update have no endpoints
 Source: `src/Inventory/SmartInventory.API/Controllers/V1`
 
-`Product.UpdateDetails` and `GetStockByProductIdQuery` exist but nothing calls them from the API. Warehouses have no update operation at any layer.
+`Product.UpdateDetails` and `Warehouse.Update` exist in the domain, but no command or endpoint uses them.
 
 ### KI-018 Any authenticated user can open the Inventory Hangfire dashboard
 Source: `src/Inventory/SmartInventory.API` (`HangfireAuthorizationFilter.cs`)

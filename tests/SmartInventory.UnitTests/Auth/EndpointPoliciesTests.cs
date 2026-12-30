@@ -25,6 +25,9 @@ namespace SmartInventory.UnitTests.Auth
             ["POST api/v1/warehouses"] = "AdminOnly",
             ["DELETE api/v1/warehouses/{id}"] = "AdminOnly",
             ["POST api/v1/stocks/reduction"] = "Operator",
+            ["GET api/v1/products/{id}/stock"] = "Member",
+            ["GET api/v1/warehouses/{id}/stock"] = "Member",
+            ["GET api/v1/stocks/low"] = "Member",
             ["POST api/v1/users"] = "AdminOnly",
         };
 

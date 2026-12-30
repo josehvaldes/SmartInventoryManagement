@@ -125,8 +125,9 @@ SmartInventory/
 │   │   │   │   ├── Queries/        # GetAllProducts, GetProductById (Query, Handler)
 │   │   │   │   └── DTO/            # ProductDto
 │   │   │   ├── Stocks/
-│   │   │   │   ├── Queries/        # GetStockByProductId (Query, Handler)
-│   │   │   │   └── DTO/            # StockDto
+│   │   │   │   ├── Commands/       # RemoveStock (Command, Handler, Validator)
+│   │   │   │   ├── Queries/        # GetProductStock, GetWarehouseStock, GetLowStock (Query, Handler, Validator)
+│   │   │   │   └── DTO/            # ProductStockDto, WarehouseStockDto, LowStockDto
 │   │   │   ├── Users/
 │   │   │   │   ├── Commands/       # RegisterTenantUser (Command, Handler, Validator)
 │   │   │   │   └── DTO/            # TenantUserDto
@@ -681,6 +682,7 @@ Under `SmartInventory.Identity.Infrastructure`
 ### 4. Caching Strategy
 - **Microsoft Garnet** as Redis-compatible cache server (containerized)
 - **Cache-Aside Pattern** for read operations via `ICacheService`
+- Stock queries are not cached: stock changes with every movement, and an old quantity would lead to wrong answers
 - Configurable TTL (default 300 seconds)
 - JSON serialization for cached values
 

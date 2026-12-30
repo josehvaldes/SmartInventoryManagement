@@ -39,9 +39,9 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Products: create, read, delete, search, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
 | Products: update | 🔲 domain only |
 | Warehouses: create, read, delete, paging, address value object | ✅ |
-| Warehouses: update | 🔲 pending |
+| Warehouses: update | 🔲 domain only |
 | Stock: reduce stock | ✅ no concurrency control or transaction record yet |
-| Stock: query by product | 🔲 query written, no endpoint |
+| Stock: query by product and by warehouse, low-stock list | ✅ |
 | Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
 | Auth: Provisioning role-based authorization with Entra app roles (API and UI) | ✅ |
 | Auth: Inventory role-based authorization | ✅ each endpoint requires a tenant role policy (`AdminOnly`, `Operator` or `Member`) |

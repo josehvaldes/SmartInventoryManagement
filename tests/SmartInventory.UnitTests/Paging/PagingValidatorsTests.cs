@@ -2,6 +2,8 @@ using FluentAssertions;
 using FluentValidation.Results;
 using SmartInventory.API.Validators;
 using SmartInventory.Application.Features.Products.Queries.GetAllProducts;
+using SmartInventory.Application.Features.Stocks.Queries.GetLowStock;
+using SmartInventory.Application.Features.Stocks.Queries.GetWarehouseStock;
 using SmartInventory.Application.Features.Warehouses.Queries.GetAllWarehouses;
 using SmartInventory.Contracts.Requests;
 using SmartInventory.Contracts.Requests.Products;
@@ -19,6 +21,8 @@ namespace SmartInventory.UnitTests.Paging
             ["products request"] = (number, size) => new GetProductsRequestValidator().Validate(new GetProductsRequest { PageNumber = number, PageSize = size }),
             ["products query"] = (number, size) => new GetAllProductsQueryValidator().Validate(new GetAllProductsQuery(number, size)),
             ["warehouses query"] = (number, size) => new GetAllWarehousesQueryValidator().Validate(new GetAllWarehousesQuery(number, size)),
+            ["warehouse stock query"] = (number, size) => new GetWarehouseStockQueryValidator().Validate(new GetWarehouseStockQuery(Guid.NewGuid(), number, size)),
+            ["low stock query"] = (number, size) => new GetLowStockQueryValidator().Validate(new GetLowStockQuery(number, size)),
         };
 
         public static TheoryData<string> ValidatorNames() => [.. Validators.Keys];

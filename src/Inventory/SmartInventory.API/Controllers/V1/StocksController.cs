@@ -7,7 +7,11 @@ using Microsoft.AspNetCore.RateLimiting;
 using SmartInventory.API.Extensions;
 using SmartInventory.API.Utils;
 using SmartInventory.Application.Features.Stocks.Commands;
+using SmartInventory.Application.Features.Stocks.DTO;
+using SmartInventory.Application.Features.Stocks.Queries.GetLowStock;
+using SmartInventory.Contracts.Requests;
 using SmartInventory.Contracts.Requests.Stocks;
+using SmartInventory.Contracts.Responses.Stocks;
 
 namespace SmartInventory.API.Controllers.V1
 {
@@ -17,7 +21,8 @@ namespace SmartInventory.API.Controllers.V1
     public class StocksController(
         IMediator mediator,
         ILogger<StocksController> logger,
-        IValidator<RemoveStockRequest> removeStockRequestValidator
+        IValidator<RemoveStockRequest> removeStockRequestValidator,
+        IValidator<GetPagingRequest> pagingValidator
         ) : ControllerBase
     {
 
@@ -34,6 +39,20 @@ namespace SmartInventory.API.Controllers.V1
             var response = await mediator.Send(command);
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Lists the active products that need to be reordered, the largest shortage first.
+        /// </summary>
+        [HttpGet("low")]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        public async Task<IActionResult> GetLowStock([FromQuery] GetPagingRequest request)
+        {
+            logger.LogInformation("Received request to get the products with low stock.");
+            (await pagingValidator.ValidateAsync(request)).ThrowIfInvalid();
+
+            var products = await mediator.Send(new GetLowStockQuery(request.PageNumber, request.PageSize));
+            return Ok(products.ToPagedResponse<LowStockDto, LowStockResponse>());
         }
     }
 }

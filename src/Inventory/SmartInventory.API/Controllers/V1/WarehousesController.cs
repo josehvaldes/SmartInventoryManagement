@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using SmartInventory.API.Extensions;
 using SmartInventory.API.Services;
 using SmartInventory.API.Utils;
+using SmartInventory.Application.Features.Stocks.DTO;
+using SmartInventory.Application.Features.Stocks.Queries.GetWarehouseStock;
 using SmartInventory.Application.Features.Warehouses.Commands.CreateWarehouse;
 using SmartInventory.Application.Features.Warehouses.Commands.DeleteWarehouse;
 using SmartInventory.Application.Features.Warehouses.Queries.GetAllWarehouses;
@@ -15,6 +17,7 @@ using SmartInventory.Application.Features.Warehouses.Queries.GetWarehouseById;
 using SmartInventory.Contracts.Requests;
 using SmartInventory.Contracts.Requests.Warehouses;
 using SmartInventory.Contracts.Responses;
+using SmartInventory.Contracts.Responses.Stocks;
 using SmartInventory.Contracts.Responses.Warehouses;
 
 namespace SmartInventory.API.Controllers.V1
@@ -89,6 +92,20 @@ namespace SmartInventory.API.Controllers.V1
             var warehouseResponse = response.Adapt<WarehouseResponse>();
             warehouseResponse.Links = linkService.GetWarehouseLinks(warehouseResponse.Id);
             return Ok(warehouseResponse);
+        }
+
+        /// <summary>
+        /// Lists the stock of a warehouse by SKU.
+        /// </summary>
+        [HttpGet("{id:guid}/stock")]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        public async Task<IActionResult> GetWarehouseStock(Guid id, [FromQuery] GetPagingRequest request)
+        {
+            logger.LogInformation("Received request to get the stock of warehouse with ID: {Id}", id);
+            (await pagingValidator.ValidateAsync(request)).ThrowIfInvalid();
+
+            var stock = await mediator.Send(new GetWarehouseStockQuery(id, request.PageNumber, request.PageSize));
+            return Ok(stock.ToPagedResponse<WarehouseStockDto, WarehouseStockResponse>());
         }
     }
 }

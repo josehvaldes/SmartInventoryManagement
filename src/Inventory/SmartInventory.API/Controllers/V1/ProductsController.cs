@@ -14,9 +14,11 @@ using SmartInventory.Application.Features.Products.Commands.GetUploadUrl;
 using SmartInventory.Application.Features.Products.Commands.UploadProduct;
 using SmartInventory.Application.Features.Products.Queries.GetProductById;
 using SmartInventory.Application.Features.Products.Queries.GetAllProducts;
+using SmartInventory.Application.Features.Stocks.Queries.GetProductStock;
 using SmartInventory.Contracts.Requests.Products;
 using SmartInventory.Contracts.Responses;
 using SmartInventory.Contracts.Responses.Products;
+using SmartInventory.Contracts.Responses.Stocks;
 using SmartInventory.Domain.Enums;
 using ValidationException = SmartInventory.Application.Common.Exceptions.ValidationException;
 
@@ -137,6 +139,18 @@ namespace SmartInventory.API.Controllers.V1
             result.Links = linkService.GetProductLinks(id);
 
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Returns the stock of a product: the totals and one row per warehouse that holds it.
+        /// </summary>
+        [HttpGet("{id:guid}/stock")]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        public async Task<IActionResult> GetProductStock(Guid id)
+        {
+            logger.LogInformation("Received request to get the stock of product with ID: {ProductId}", id);
+            var stock = await mediator.Send(new GetProductStockQuery(id));
+            return Ok(stock.Adapt<ProductStockResponse>());
         }
     }
 }
