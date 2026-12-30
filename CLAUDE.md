@@ -150,7 +150,7 @@ Provisioning endpoint conventions:
 
 ### Auth defaults
 
-- **Inventory API:** endpoints require authentication and a valid tenant membership unless marked `[AllowAnonymous]`. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
+- **Inventory API:** every controller action must name a policy, `[Authorize(Policy = PolicyConstants.X)]`, or be `[AllowAnonymous]`; a unit test (`EndpointPoliciesTests`) checks it and holds the expected policy of each endpoint, so add new endpoints there. The policies read the `tenantrole` claim: `MemberPolicy` (every role) for reads, `OperatorPolicy` (Admin, Manager) for daily writes, `AdminPolicy` (Admin) for deletes, warehouses and users. Endpoints also require a valid tenant membership unless they are anonymous. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
 - **Provisioning API:** the fallback policy requires an authenticated Entra user everywhere unless the endpoint calls `.AllowAnonymous()`. Only `/`, `/metrics` and the `/api/v1/public/...` endpoints are anonymous. The admin endpoints, `/health`, `/healthz` and the Hangfire dashboard also require a role (`PlatformAdmin`, `PlatformOperator` or `InvitationApprover`, depending on the policy); OpenAPI needs only an authenticated user. There is no tenant membership check.
 
 ## Known gaps

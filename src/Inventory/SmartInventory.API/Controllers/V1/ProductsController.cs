@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SmartInventory.API.Extensions;
 using SmartInventory.API.Services;
+using SmartInventory.API.Utils;
 using SmartInventory.Application.Features.Products.Commands.CreateProduct;
 using SmartInventory.Application.Features.Products.Commands.DeleteProduct;
 using SmartInventory.Application.Features.Products.Commands.GetUploadUrl;
@@ -35,7 +36,7 @@ namespace SmartInventory.API.Controllers.V1
     {
         [HttpPost]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.OperatorPolicy)]
         public async Task<IActionResult> CreateProduct(CreateProductRequest request)
         {            
             var validationResult = await productValidator.ValidateAsync(request);
@@ -52,7 +53,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpPost("upload")]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.OperatorPolicy)]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(10 * 1024 * 1024)]                          // 10 MB hard cap
         [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024)]
@@ -75,7 +76,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpPost("upload-url")]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.OperatorPolicy)]
         public async Task<IActionResult> GetUploadUrl(GetUploadUrlRequest request)
         {
             (await getUploadUrlRequestValidator.ValidateAsync(request)).ThrowIfInvalid();
@@ -87,7 +88,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpDelete("{id:guid}")]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.AdminPolicy)]
         public async Task<IActionResult> DeleteProduct(Guid id)
         {
             logger.LogInformation("Received request to delete product with ID: {ProductId}", id);
@@ -98,7 +99,7 @@ namespace SmartInventory.API.Controllers.V1
         }
 
         [HttpGet]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
         public async Task<IActionResult> GetAll([FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get all products.");
@@ -119,7 +120,7 @@ namespace SmartInventory.API.Controllers.V1
         }
 
         [HttpGet("{id:guid}")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
         public async Task<IActionResult> GetProduct(Guid id)
         {
             logger.LogInformation("Received request to get product with ID: {ProductId}", id);

@@ -85,11 +85,6 @@ Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCo
 
 An unknown username is answered without verifying a password hash, so the `401` arrives faster than for a wrong password, although the response is the same. The rate limit on the endpoint makes it slow to exploit. The fix is to verify the password against a fixed hash when the user does not exist.
 
-### KI-013 The tenant role policies are not applied to the Inventory endpoints
-Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005
-
-The `AdminOnly`, `Operator` and `Member` policies check the role in the current tenant (`tenantrole` claim, from `TenantMembership.Role`), but no endpoint uses them: the controllers only have `[Authorize]`. Any active member of a tenant, whatever their role, can create and delete its products and warehouses and reduce its stock. A later feature must decide which policy each endpoint needs and apply it.
-
 ### KI-014 Concurrent stock reductions can lose an update
 Source: `src/Inventory/SmartInventory.Infrastructure/Data/Configurations/StockConfiguration.cs`
 

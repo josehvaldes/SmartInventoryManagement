@@ -44,7 +44,7 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 | Stock: query by product | 🔲 query written, no endpoint |
 | Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
 | Auth: Provisioning role-based authorization with Entra app roles (API and UI) | ✅ |
-| Auth: Inventory role-based authorization | 🔲 tenant role policies exist but no endpoint uses them; any authenticated tenant member is allowed |
+| Auth: Inventory role-based authorization | ✅ each endpoint requires a tenant role policy (`AdminOnly`, `Operator` or `Member`) |
 | Tenant isolation and tenant-scoped inventory access | ✅ |
 | Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
 | Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |

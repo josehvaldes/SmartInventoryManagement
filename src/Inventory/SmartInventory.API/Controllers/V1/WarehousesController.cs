@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SmartInventory.API.Extensions;
 using SmartInventory.API.Services;
+using SmartInventory.API.Utils;
 using SmartInventory.Application.Features.Warehouses.Commands.CreateWarehouse;
 using SmartInventory.Application.Features.Warehouses.Commands.DeleteWarehouse;
 using SmartInventory.Application.Features.Warehouses.Queries.GetAllWarehouses;
@@ -30,7 +31,7 @@ namespace SmartInventory.API.Controllers.V1
     {
         [HttpPost]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.AdminPolicy)]
         public async Task<IActionResult> CreateWarehouse(CreateWarehouseRequest request)
         {
             logger.LogInformation("Received request to create warehouse with code: {Code}", request.Code);
@@ -46,7 +47,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpDelete("{id:guid}")]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.AdminPolicy)]
         public async Task<IActionResult> DeleteWarehouse(Guid id) 
         {
             var command = new DeleteWarehouseCommand(id);
@@ -56,7 +57,7 @@ namespace SmartInventory.API.Controllers.V1
         }
 
         [HttpGet]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
         public async Task<IActionResult> GetAll([FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get all warehouses");
@@ -77,7 +78,7 @@ namespace SmartInventory.API.Controllers.V1
         }
 
         [HttpGet("{id:guid}")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.MemberPolicy)]
         public async Task<IActionResult> GetWarehouse(Guid id)
         {
             logger.LogInformation("Received request to get warehouse with ID: {Id}", id);

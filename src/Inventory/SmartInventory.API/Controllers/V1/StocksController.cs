@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SmartInventory.API.Extensions;
+using SmartInventory.API.Utils;
 using SmartInventory.Application.Features.Stocks.Commands;
 using SmartInventory.Contracts.Requests.Stocks;
 
@@ -22,7 +23,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpPost("reduction")]
         [EnableRateLimiting("WriteOperations")]
-        [Authorize]
+        [Authorize(Policy = PolicyConstants.OperatorPolicy)]
         public async Task<IActionResult> StockReduction(RemoveStockRequest request) 
         {
             (await removeStockRequestValidator.ValidateAsync(request)).ThrowIfInvalid();
