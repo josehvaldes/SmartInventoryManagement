@@ -8,7 +8,7 @@ using Xunit;
 
 namespace SmartInventory.IntegrationTests.Infrastructure
 {
-    public abstract class IntegrationTest(IntegrationTestFixture fixture) : IAsyncLifetime
+    public abstract partial class IntegrationTest(IntegrationTestFixture fixture) : IAsyncLifetime
     {
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         protected readonly HttpClient Client = fixture.Client;
@@ -17,13 +17,13 @@ namespace SmartInventory.IntegrationTests.Infrastructure
         protected string ConnectionString => fixture.ConnectionString;
         protected string RedisConnectionString => fixture.RedisConnectionString;
 
-        protected SmartInventoryDbContext CreateSmartInventoryDbContext(bool isTenantScoped = true)
+        protected SmartInventoryDbContext CreateSmartInventoryDbContext(bool isTenantScoped = true, Guid? tenantId = null)
         {
             var options = new DbContextOptionsBuilder<SmartInventoryDbContext>()
                 .UseSqlServer(ConnectionString)
                 .Options;
             var tenantContext = new TenantContext();
-            tenantContext.Initialize(SystemTenants.LegacyTenantId, "Admin", isTenantScoped);
+            tenantContext.Initialize(tenantId ?? SystemTenants.LegacyTenantId, "Admin", isTenantScoped);
             return new SmartInventoryDbContext(options, tenantContext);
         }
 
@@ -97,6 +97,7 @@ namespace SmartInventory.IntegrationTests.Infrastructure
             await SeedDataAsync(connection);
         }
 
-        protected abstract Task SeedDataAsync(SqlConnection connection);
+        protected virtual Task SeedDataAsync(SqlConnection connection) => Task.CompletedTask;
+
     }
 }

@@ -18,6 +18,11 @@ namespace SmartInventory.IntegrationTests.Infrastructure
         public const string SchemeName = "TestScheme";
         public const string InvalidToken = "invalid";
         public const string NoMembershipToken = "no-membership";
+        private const string TestUserPrefix = "test-user:";
+
+        public static string UserToken(Guid userId, TenantRole role, Guid? tenantId = null) =>
+                    $"{TestUserPrefix}{userId}:{role}:{tenantId ?? SystemTenants.LegacyTenantId}";
+
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var authorization = Request.Headers.Authorization.ToString();
@@ -28,13 +33,28 @@ namespace SmartInventory.IntegrationTests.Infrastructure
             var userId = authorization.Contains(NoMembershipToken, StringComparison.OrdinalIgnoreCase)
                         ? Guid.NewGuid()
                         : SystemTenants.LegacyUserId;
+            var role = TenantRole.Admin;
+            var tenantId = SystemTenants.LegacyTenantId;
+
+            var prefix = $"Bearer {TestUserPrefix}";
+            if (authorization.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = authorization[prefix.Length..].Split(':');
+                if (parts.Length != 3 || 
+                    !Guid.TryParse(parts[0], out userId) || userId == Guid.Empty ||
+                    !Enum.TryParse(parts[1], out role) || !Enum.IsDefined(role) ||
+                    !Guid.TryParse(parts[2], out tenantId) || tenantId == Guid.Empty)
+                {
+                    return Task.FromResult(AuthenticateResult.Fail("Invalid test user token."));
+                }
+            }
 
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(ClaimTypes.Name, "legacyuser"),
-                new Claim(TenantConstants.TenantIdClaimType, SystemTenants.LegacyTenantId.ToString()),
-                new Claim(TenantConstants.TenantRoleClaimType, TenantRole.Admin.ToString()),
+                new Claim(TenantConstants.TenantIdClaimType, tenantId.ToString()),
+                new Claim(TenantConstants.TenantRoleClaimType, role.ToString()),
                 new Claim("scope", "fleet:read"),
             };
 
