@@ -46,12 +46,25 @@ namespace SmartInventory.UnitTests.Auth
             _httpContext.Response.Headers.SetCookie.Should().BeEmpty();
         }
 
+        [Fact]
+        public async Task Should_ReturnUnauthorizedProblem_When_TheCookieIsMissing()
+        {
+            var response = await RefreshTokenWithCookie(null);
+
+            var problem = response.Should().BeOfType<ObjectResult>().Which.Value.Should().BeOfType<ProblemDetails>().Which;
+            problem.Status.Should().Be(StatusCodes.Status401Unauthorized);
+            problem.Detail.Should().Be("No refresh token provided.");
+            await _mediator.DidNotReceive().Send(Arg.Any<RefreshTokenCommand>(), Arg.Any<CancellationToken>());
+        }
+
         private void SetResult(RefreshTokenResult result) =>
             _mediator.Send(new RefreshTokenCommand("old-token"), Arg.Any<CancellationToken>()).Returns(result);
 
-        private Task<IActionResult> RefreshToken()
+        private Task<IActionResult> RefreshToken() => RefreshTokenWithCookie("refreshToken=old-token");
+
+        private Task<IActionResult> RefreshTokenWithCookie(string? cookie)
         {
-            _httpContext.Request.Headers.Cookie = "refreshToken=old-token";
+            _httpContext.Request.Headers.Cookie = cookie;
             var controller = new SessionsController(_mediator, Substitute.For<IValidator<SessionRequest>>(), NullLogger<SessionsController>.Instance)
             {
                 ControllerContext = new ControllerContext { HttpContext = _httpContext }

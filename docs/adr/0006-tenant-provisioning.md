@@ -25,7 +25,7 @@ Create a dedicated Provisioning API, a Provisioning Service Worker, and a small 
 The Provisioning API will be responsible for platform and tenant-lifecycle operations, including:
 
 - Creating tenants and managing tenant lifecycle/status.
-- Creating and managing `TenantMembership` records and tenant-scoped roles.
+- Creating and managing `TenantMembership` records and tenant-scoped roles, with the exception in section 4.
 - Issuing, expiring, and resending invitations, including the initial tenant administrator invitation.
 - Orchestrating tenant provisioning, recording its status, and supporting retries where appropriate.
 - Providing the administration UI with tenant, membership, invitation, and provisioning-operation information.
@@ -63,7 +63,16 @@ The Provisioning API will persist tenant and membership lifecycle changes direct
 - **Provisioning API and worker:** `Tenant`, `TenantMembership`, invitations, and provisioning-operation state.
 - **Inventory API:** inventory-domain entities and inventory business rules.
 
-The Inventory API may read membership/tenant data as required for tenant resolution and authorization, but tenant and membership lifecycle changes are owned by Provisioning.
+The Inventory API may read membership/tenant data as required for tenant resolution and authorization, but tenant and membership lifecycle changes are owned by Provisioning, with one exception.
+
+**Exception ([feature 0008](../features/0008-inventory-readiness.md)): a tenant admin adds the users of their tenant.** The ownership of these writes is split:
+
+- **Provisioning** keeps the lifecycle of the tenant, its invitations and its first `Admin`.
+- **The Inventory API** may add users and their `Manager` or `Member` memberships to the tenant of the caller, for an `Admin` of that tenant (`POST /api/v1/users`). It never creates an `Admin`, and it does not change or remove existing users or memberships.
+
+The endpoint is not in Provisioning because Provisioning accepts only Entra ID users with a platform role, and a tenant admin is not one. The reasons for the original rule still hold: the endpoint is tenant-scoped, the tenant comes from the validated tenant context and never from the request, and it adds no platform role and no exception to tenant resolution.
+
+How Provisioning will manage the managers and members of a tenant is not decided yet. Until it is, the tenant admin is responsible for adding them.
 
 No synchronous API-to-API calls are required for the initial implementation. On-Behalf-Of (OBO) and other service-to-service communication patterns are deferred until a concrete cross-API use case justifies them. Database separation is also deferred.
 
@@ -141,7 +150,7 @@ Deferred. Separate APIs and ownership boundaries can be established without intr
 - **Token accepted by the wrong API:** configure and validate API-specific audiences/scopes; do not accept Inventory tokens as Provisioning tokens or vice versa.
 - **Partial provisioning or duplicate requests:** persist provisioning-operation state and use idempotent operations; expose failures and retry deliberately rather than activating incomplete tenants.
 - **Background jobs remain unprocessed:** monitor worker availability and job failures, and ensure the API and active servers share Hangfire storage and cover all required queues.
-- **Shared persistence coupling:** keep write ownership explicit and avoid allowing the Inventory API to mutate platform lifecycle records.
+- **Shared persistence coupling:** keep write ownership explicit and avoid allowing the Inventory API to mutate platform lifecycle records. Its only write to them is adding `Manager` and `Member` users to the tenant of the caller (section 4).
 - **Invitation identity mismatch or abuse:** use secure, expiring invitation tokens and validate invitation acceptance against the intended tenant/email and membership state; implementation details will be defined when the invitation flow is designed.
 
 ## Related ADRs

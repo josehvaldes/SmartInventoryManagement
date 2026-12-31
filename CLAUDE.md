@@ -97,7 +97,7 @@ Design-time factories (`*DbContextFactory.cs`) use `FactorySettings` with a trus
 Multi-tenant (.NET 10) system with two bounded services sharing one SQL Server database:
 
 - **Inventory API** (`src/Inventory/`): tenant-scoped inventory, versioned controllers, own JWT + refresh-token-cookie auth.
-- **Provisioning** (`src/Provisioning/` + `src/Workers/SmartInventory.Provisioning.Worker` + `src/provisioning-ui`): platform administration via minimal APIs, authenticated with Microsoft Entra ID (ADR 0006). It reuses `SmartInventory.Domain` and `SmartInventory.Identity.*` (where `AuthDbContext`, `Tenant`, and memberships live) rather than calling the Inventory API.
+- **Provisioning** (`src/Provisioning/` + `src/Workers/SmartInventory.Provisioning.Worker` + `src/provisioning-ui`): platform administration via minimal APIs, authenticated with Microsoft Entra ID (ADR 0006). It reuses `SmartInventory.Domain` and `SmartInventory.Identity.*` (where `AuthDbContext`, `Tenant`, and memberships live) rather than calling the Inventory API. It owns the writes to tenants and memberships, except that a tenant admin adds `Manager` and `Member` users through the Inventory API (`POST /api/v1/users`, ADR 0006 §4).
 - `src/Common/SmartInventory.Common` is shared by both.
 
 ### Pragmatic Clean Architecture + vertical slices
@@ -146,11 +146,12 @@ Provisioning endpoint conventions:
 ### Conventions
 
 - **Secrets and one-time codes** (invitation codes, tokens): generate them with `RandomNumberGenerator` (Base64Url) and store only their hash (`Hash` in `SmartInventory.Identity.Abstractions/Security`, shared by both services). Never log them or put them in exception messages.
+- **New passwords:** validate them with the `Password()` rule (`RuleBuilderExtensions` in `SmartInventory.Identity.Abstractions/Security`), the one password policy of both services.
 - **EF Core, child entities with a preset key:** when you add a child entity whose Guid key is already set, call `DbSet.Add` explicitly. Because keys have `HasDefaultValueSql`, change detection on the parent's navigation treats a set key as an existing row (Modified, not Added): the save issues an `UPDATE` that matches nothing and fails with `DbUpdateConcurrencyException`.
 
 ### Auth defaults
 
-- **Inventory API:** endpoints require authentication and a valid tenant membership unless marked `[AllowAnonymous]`. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
+- **Inventory API:** every controller action must name a policy, `[Authorize(Policy = PolicyConstants.X)]`, or be `[AllowAnonymous]`; a unit test (`EndpointPoliciesTests`) checks it and holds the expected policy of each endpoint, so add new endpoints there. The policies read the `tenantrole` claim: `MemberPolicy` (every role) for reads, `OperatorPolicy` (Admin, Manager) for daily writes, `AdminPolicy` (Admin) for deletes, warehouses and users. Endpoints also require a valid tenant membership unless they are anonymous. Only `/health` is public. `/health/ready`, `/health/live`, `/metrics`, Scalar, and OpenAPI also require auth.
 - **Provisioning API:** the fallback policy requires an authenticated Entra user everywhere unless the endpoint calls `.AllowAnonymous()`. Only `/`, `/metrics` and the `/api/v1/public/...` endpoints are anonymous. The admin endpoints, `/health`, `/healthz` and the Hangfire dashboard also require a role (`PlatformAdmin`, `PlatformOperator` or `InvitationApprover`, depending on the policy); OpenAPI needs only an authenticated user. There is no tenant membership check.
 
 ## Known gaps

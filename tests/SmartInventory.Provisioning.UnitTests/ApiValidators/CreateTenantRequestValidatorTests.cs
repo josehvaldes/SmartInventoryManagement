@@ -37,6 +37,7 @@ namespace SmartInventory.Provisioning.UnitTests.ApiValidators
             yield return InvalidRequest(nameof(CreateTenantRequest.Slug), string.Empty, "Slug is required.");
             yield return InvalidRequest(nameof(CreateTenantRequest.Slug), new string('a', 51), "Slug cannot exceed 50 characters.");
             yield return InvalidRequest(nameof(CreateTenantRequest.Slug), "Test-tenant", "Slug must be lowercase and can contain hyphens.");
+            yield return InvalidRequest(nameof(CreateTenantRequest.Slug), "test-tenant\n", "Slug must be lowercase and can contain hyphens.");
             yield return InvalidRequest(nameof(CreateTenantRequest.PhoneNumber), string.Empty, "Phone number is required.");
             yield return InvalidRequest(nameof(CreateTenantRequest.PhoneNumber), "abc", "Invalid phone number format.");
         }

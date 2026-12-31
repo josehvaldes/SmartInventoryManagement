@@ -129,6 +129,68 @@ All three use the `Member` policy.
   - New item: the admin chooses the first password of a user and knows it, and the user cannot change it.
 - **`CLAUDE.md`:** the Inventory endpoints must name a policy, and the location of the `Password()` rule.
 
+### 7. Add schema responses for all endpoints
+
+The OpenAPI JSON of the Inventory API declared only `200` without a schema for every endpoint, including those that return `201` or `204`. A client generated from it, such as the one of the MCP server, would not know what an endpoint returns.
+
+Each controller action declares its success response with `[ProducesResponseType]`:
+
+| Endpoint | Status | Response |
+|---|---|---|
+| `GET /api/versions` | `200` | A list of `ApiVersionResponse` |
+| `POST /api/v1/auth/session` | `200` | `LoginResponse` |
+| `POST /api/v1/auth/refresh-token` | `200` | `LoginResponse` |
+| `POST /api/v1/auth/revoke` | `204` | No body |
+| `POST /api/v1/users` | `201` | `TenantUserResponse` |
+| `GET /api/v1/products` | `200` | `PagedResponse<ProductResponse>` |
+| `GET /api/v1/products/{id}` | `200` | `ProductResponse` |
+| `GET /api/v1/products/{id}/stock` | `200` | `ProductStockResponse` |
+| `POST /api/v1/products` | `201` | `CreatedResourceResponse` |
+| `POST /api/v1/products/upload` | `200` | `ProductImageResponse` |
+| `POST /api/v1/products/upload-url` | `200` | `ProductUploadUrlResponse` |
+| `DELETE /api/v1/products/{id}` | `204` | No body |
+| `GET /api/v1/warehouses` | `200` | `PagedResponse<WarehouseResponse>` |
+| `GET /api/v1/warehouses/{id}` | `200` | `WarehouseResponse` |
+| `GET /api/v1/warehouses/{id}/stock` | `200` | `PagedResponse<WarehouseStockResponse>` |
+| `POST /api/v1/warehouses` | `201` | `CreatedResourceResponse` |
+| `DELETE /api/v1/warehouses/{id}` | `204` | No body |
+| `GET /api/v1/stocks/low` | `200` | `PagedResponse<LowStockResponse>` |
+| `POST /api/v1/stocks/reduction` | `204` | No body |
+
+- **The success responses do not change.** Some actions returned anonymous objects, which cannot be named in the attribute. Four new records in `SmartInventory.Contracts/Responses` replace them with the same JSON: `ApiVersionResponse`, `CreatedResourceResponse`, `ProductImageResponse` and `ProductUploadUrlResponse`.
+- `ControllerResponseTypesTests` checks the status and the type of every endpoint in the table, and that the new records keep the JSON of the anonymous objects. Its list is written by hand, so a new endpoint must be added to it.
+
+The error responses are declared too, so that the MCP server can tell why a call failed:
+
+| Status | Endpoints | Response |
+|---|---|---|
+| `400` | All: the tenant slug is not valid. With request fields, also a value that cannot be read, such as `pageNumber=abc` or a `null` in a required field | `ValidationProblemDetails` with request fields, `ProblemDetails` without them |
+| `401` | All except `GET /api/versions` and `POST /api/v1/auth/revoke` | `ProblemDetails` |
+| `403` | All: the role, the membership or the tenant does not allow it | `ProblemDetails` |
+| `404` | All: the tenant of the slug, or the resource, does not exist | `ProblemDetails` |
+| `409` | `POST /api/v1/users` | `ProblemDetails` |
+| `422` | Those with request fields | `ValidationProblemDetails` |
+| `429` | All | `ProblemDetails` |
+| `500` | All | `ProblemDetails` |
+| `503` | `POST /api/v1/products/upload` and `POST /api/v1/products/upload-url`: the file storage is not available | `ProblemDetails` |
+
+- **`ErrorResponsesConvention` declares them by rule**, so an action does not repeat them. An action uses `[ProducesProblem]` only for the errors that the rule cannot know: the `401` of the session endpoints, the `409` and the `503`.
+- **Every error has the same format, `application/problem+json`.** This changes three responses:
+  - The `401` of a missing or invalid token and the `403` of a role had no body. `UseStatusCodePages` adds it, also for the other errors without a body, such as the `404` of an unknown route.
+  - The `401` of a missing refresh token cookie returned `{ message }`. The text is now in `detail`.
+  - The `429` keeps its fields and only changes its content type, like the errors of `GlobalExceptionHandler`.
+- Three fields are in the JSON but not in its schema: `errorCode` in the tenant errors, `field` in the `409` and `retryAfterSeconds` in the `429`. A `403` without `errorCode` means that the role is not enough.
+- `ErrorResponsesTests` checks the errors of every endpoint and the body of the `429`. The bodies of the `401` and the `403` come from the pipeline, so only an integration test can check them.
+- The OpenAPI JSON is generated again and committed with this change.
+
+### Fix outside the scope of this feature
+
+The username rule of the tenant setup form (feature 0005) ended its pattern with `$`, which in .NET also matches before a final newline, so an owner could register `john.doe\n`. `POST /users` uses `\z`, which matches only at the end of the text. The review of this feature found the difference, and both validators of the form (`TenantSetupRequestValidator` and `TenantSetupCommandValidator`) now use `\z` too, so the two services accept the same usernames.
+
+The slug of a tenant request had the same problem, and `CreateTenantRequestValidator` now uses `\z` as well. A tenant with the slug `acme\n` could not be used, because no subdomain or header can carry a newline.
+
+Both fixes go in their own commit.
+
 ### Alternatives considered
 
 - **Add the users from the Provisioning API.** Rejected: see section 3.
@@ -154,7 +216,7 @@ All three use the `Member` policy.
 3. **Search and paging**: the product filters, the paging rules and the fixed order.
 4. **Stock queries**: the three endpoints; the old query is deleted; KI-017 and the architecture document.
 
-There is no database migration. Provisioning changes only in the `using` of the password rule, so its OpenAPI JSON and the generated client stay the same. The OpenAPI JSON of the Inventory API changes and is committed with slices 2, 3 and 4.
+There is no database migration. Provisioning changes only in the `using` of the password rule and in the username and slug patterns (see "Fix outside the scope of this feature"), so its OpenAPI JSON and the generated client stay the same. The OpenAPI JSON of the Inventory API changes and is committed with slices 2, 3 and 4.
 
 ## Acceptance criteria
 Each slice ends with everything building and its tests passing.

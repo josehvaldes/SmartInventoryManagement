@@ -76,6 +76,7 @@ namespace SmartInventory.Provisioning.UnitTests.FeatureValidators
         [InlineData("ab", "Tenant Username must be at least 3 characters long.")]
         [InlineData("john owner", "Only letters, numbers, '.', '-', and '_' are allowed.")]
         [InlineData("john@owner", "Only letters, numbers, '.', '-', and '_' are allowed.")]
+        [InlineData("john.owner\n", "Only letters, numbers, '.', '-', and '_' are allowed.")]
         public void Should_Fail_When_TenantUsernameIsInvalid(string username, string expectedMessage)
         {
             var result = _validator.Validate(CreateValidCommand() with { TenantUsername = username });

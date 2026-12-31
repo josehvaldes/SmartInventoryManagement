@@ -19,7 +19,7 @@ namespace SmartInventory.Provisioning.API.Validators
             RuleFor(x => x.Slug)
                 .MaximumLength(50).WithMessage("Slug cannot exceed 50 characters.")
                 .NotEmpty().WithMessage("Slug is required.")
-                .Matches(@"^[a-z0-9]+(?:-[a-z0-9]+)*$").WithMessage("Slug must be lowercase and can contain hyphens.");
+                .Matches(@"^[a-z0-9]+(?:-[a-z0-9]+)*\z").WithMessage("Slug must be lowercase and can contain hyphens.");
             RuleFor(x => x.PhoneNumber)
                 .NotEmpty().WithMessage("Phone number is required.")
                 .Must(phone => phone != null && phone.Count(char.IsDigit) >= 7).WithMessage("Phone number must contain at least 7 digits.")

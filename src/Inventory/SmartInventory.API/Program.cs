@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using SmartInventory.API;
+using SmartInventory.API.Conventions;
 using SmartInventory.Common.Logging;
 using SmartInventory.API.Mappings;
 using SmartInventory.API.Middleware;
@@ -39,7 +40,7 @@ builder.Host.UseSerilog();          // Register Serilog
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Conventions.Add(new ErrorResponsesConvention()));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -57,6 +58,7 @@ var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
+app.UseStatusCodePages();           // ProblemDetails body for the errors without one, such as the 401 and 403 of authorization
 if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 

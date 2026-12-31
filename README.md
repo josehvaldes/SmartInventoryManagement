@@ -36,15 +36,16 @@ Design decisions are recorded as ADRs in [docs/adr](docs/adr). More detail is in
 
 | Area | Status |
 |------|--------|
-| Products: create, read, delete, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
+| Products: create, read, delete, search, paging, HATEOAS links, S3 image upload and pre-signed URLs | ✅ |
 | Products: update | 🔲 domain only |
 | Warehouses: create, read, delete, paging, address value object | ✅ |
-| Warehouses: update | 🔲 pending |
+| Warehouses: update | 🔲 domain only |
 | Stock: reduce stock | ✅ no concurrency control or transaction record yet |
-| Stock: query by product | 🔲 query written, no endpoint |
+| Stock: query by product and by warehouse, low-stock list | ✅ |
 | Auth: login, refresh token rotation, revoke token, rate-limited login and refresh | ✅ |
 | Auth: Provisioning role-based authorization with Entra app roles (API and UI) | ✅ |
-| Auth: Inventory role-based authorization | 🔲 tenant role policies exist but no endpoint uses them; any authenticated tenant member is allowed |
+| Auth: Inventory role-based authorization | ✅ each endpoint requires a tenant role policy (`AdminOnly`, `Operator` or `Member`) |
+| Users: a tenant admin adds `Manager` and `Member` users | ✅ the admin chooses the first password |
 | Tenant isolation and tenant-scoped inventory access | ✅ |
 | Provisioning: public tenant request, list requests, accept or reject them (API and UI) | ✅ |
 | Provisioning: invite the tenant owner and accept the invitation (API, worker and UI) | ✅ emails are only logged, not sent |

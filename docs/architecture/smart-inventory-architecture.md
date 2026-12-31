@@ -79,10 +79,16 @@ SmartInventory/
 │   │   ├── Controllers/
 │   │   │   ├── V1/                 # Versioned API controllers
 │   │   │   │   ├── ProductsController.cs
-│   │   │   │   ├── WarehousesController.cs
-│   │   │   │   └── LoginController.cs
+│   │   │   │   ├── SessionsController.cs
+│   │   │   │   ├── StocksController.cs
+│   │   │   │   ├── UsersController.cs
+│   │   │   │   └── WarehousesController.cs
 │   │   │   └── VersionsController.cs
+│   │   ├── Conventions/            # Error responses declared in the OpenAPI document
+│   │   │   ├── ErrorResponsesConvention.cs
+│   │   │   └── ProducesProblemAttribute.cs
 │   │   ├── Extensions/             # Extension helpers
+│   │   │   ├── PagedResultExtensions.cs
 │   │   │   └── ValidationResultExtensions.cs
 │   │   ├── HealthChecks/           # Custom health check implementations
 │   │   │   ├── MemoryHealthCheck.cs
@@ -104,8 +110,12 @@ SmartInventory/
 │   │   │   ├── CreateProductRequestValidator.cs
 │   │   │   ├── CreateWarehouseRequestValidator.cs
 │   │   │   ├── FormFileValidator.cs
+│   │   │   ├── GetPagingRequestValidator.cs
+│   │   │   ├── GetProductsRequestValidator.cs
 │   │   │   ├── GetUploadUrlRequestValidator.cs
 │   │   │   ├── LoginRequestValidator.cs
+│   │   │   ├── RegisterTenantUserRequestValidator.cs
+│   │   │   ├── RemoveStockRequestValidator.cs
 │   │   │   └── UploadProductRequestValidator.cs
 │   │   ├── Properties/             # Launch settings
 │   │   ├── Logs/                   # Serilog file sink output (runtime-generated)
@@ -121,14 +131,18 @@ SmartInventory/
 │   │   │   ├── Products/
 │   │   │   │   ├── Commands/       # CreateProduct, DeleteProduct, GetUploadUrl, UploadProduct
 │   │   │   │   │                   # (Command, Handler, Validator per operation)
-│   │   │   │   ├── Queries/        # GetAllProducts, GetProductById (Query, Handler)
+│   │   │   │   ├── Queries/        # GetAllProducts, GetProductById (Query, Handler; Validator for the list)
 │   │   │   │   └── DTO/            # ProductDto
 │   │   │   ├── Stocks/
-│   │   │   │   ├── Queries/        # GetStockByProductId (Query, Handler)
-│   │   │   │   └── DTO/            # StockDto
+│   │   │   │   ├── Commands/       # RemoveStock (Command, Handler, Validator)
+│   │   │   │   ├── Queries/        # GetProductStock, GetWarehouseStock, GetLowStock (Query, Handler; Validator for the paged ones)
+│   │   │   │   └── DTO/            # ProductStockDto, WarehouseStockDto, LowStockDto
+│   │   │   ├── Users/
+│   │   │   │   ├── Commands/       # RegisterTenantUser (Command, Handler, Validator)
+│   │   │   │   └── DTO/            # TenantUserDto
 │   │   │   └── Warehouses/
 │   │   │       ├── Commands/       # CreateWarehouse, DeleteWarehouse (Command, Handler, Validator)
-│   │   │       ├── Queries/        # GetAllWarehouses, GetWarehouseById (Query, Handler)
+│   │   │       ├── Queries/        # GetAllWarehouses, GetWarehouseById (Query, Handler; Validator for the list)
 │   │   │       └── DTO/            # WarehouseDto
 │   │   ├── Common/
 │   │   │   ├── Behaviors/          # MediatR pipeline behaviors
@@ -137,11 +151,13 @@ SmartInventory/
 │   │   │   │   ├── UnitOfWorkBehavior.cs
 │   │   │   │   └── IUnitOfWork.cs
 │   │   │   ├── Cache/              # ICacheService interface, CacheKeys
-│   │   │   ├── Exceptions/         # EntityNotFoundException, ValidationException
+│   │   │   ├── Exceptions/         # EntityNotFoundException, ValidationException,
+│   │   │   │                       # TenantException, UserConflictException
 │   │   │   ├── Interfaces/         # IApplicationDbContext, IAuthDbContext, IJwtTokenService,
 │   │   │   │                       # IFileStorageService, ICurrentUserService, ISensitiveRequest,
 │   │   │   │                       # ICommand, IQuery, ICommandHandler, IQueryHandler
-│   │   │   └── Models/             # PagedResult<T>
+│   │   │   ├── Models/             # PagedResult<T>
+│   │   │   └── Paging/             # Paging rules and TakePage, shared by the paged queries
 │   │   └── DependencyInjection.cs  # Application-layer service registrations
 │   │
 │   ├── SmartInventory.Domain/
@@ -194,15 +210,22 @@ SmartInventory/
 │   │
 │   └── SmartInventory.Contracts/
 │       ├── Requests/               # API request models (by feature)
-│       │   ├── Login/              # LoginRequest
-│       │   ├── Products/           # CreateProductRequest, GetUploadUrlRequest,
-│       │   │                       # UploadProductRequest
+│       │   ├── Login/              # SessionRequest
+│       │   ├── Products/           # CreateProductRequest, GetProductsRequest,
+│       │   │                       # GetUploadUrlRequest, UploadProductRequest
+│       │   ├── Stocks/             # RemoveStockRequest
+│       │   ├── Users/              # RegisterTenantUserRequest
 │       │   ├── Warehouses/         # CreateWarehouseRequest
 │       │   └── GetPagingRequest.cs # Shared pagination request model
 │       └── Responses/              # API response models (by feature)
 │           ├── Auth/               # LoginResponse
-│           ├── Products/           # ProductResponse
+│           ├── Products/           # ProductResponse, ProductImageResponse,
+│           │                       # ProductUploadUrlResponse
+│           ├── Stocks/             # ProductStockResponse, WarehouseStockResponse, LowStockResponse
+│           ├── Users/              # TenantUserResponse
 │           ├── Warehouses/         # WarehouseResponse
+│           ├── ApiVersionResponse.cs
+│           ├── CreatedResourceResponse.cs # Id and links of a new resource
 │           ├── Link.cs             # HATEOAS link model
 │           └── PagedResponse.cs    # Generic paged response wrapper
 │
@@ -420,7 +443,7 @@ public class CreateProductCommandHandler(IApplicationDbContext db)
 
 The provisioning boundary handles platform-level tenant lifecycle operations independently of the tenant-scoped Inventory API. Its API uses ASP.NET Core minimal endpoints, API versioning, FluentValidation, ProblemDetails, rate limiting, CORS, and Microsoft Entra ID authentication. Platform administration and token audiences remain separate from Inventory's JWT authentication; see [ADR 0006](../adr/0006-tenant-provisioning.md).
 
-The React and TypeScript SPA uses MSAL for authentication, TanStack Query for server state, and a generated API client. Provisioning application and contract projects define use cases and HTTP models; infrastructure provides caching and job scheduling. Shared identity infrastructure supplies `AuthDbContext`. Provisioning owns tenant and membership lifecycle writes, while Inventory owns inventory business data.
+The React and TypeScript SPA uses MSAL for authentication, TanStack Query for server state, and a generated API client. Provisioning application and contract projects define use cases and HTTP models; infrastructure provides caching and job scheduling. Shared identity infrastructure supplies `AuthDbContext`. Provisioning owns tenant and membership lifecycle writes, while Inventory owns inventory business data. There is one exception: a tenant admin adds `Manager` and `Member` users to their own tenant through the Inventory API ([ADR 0006](../adr/0006-tenant-provisioning.md) §4).
 
 The API registers a Hangfire client and uses SQL Server via `ConnectionStrings:HangfireDb`. `SmartInventory.Provisioning.Worker` is a separate host that runs Hangfire jobs against the same storage. It listens to the provisioning, notifications, and default queues. The API can also host a server when `Hangfire:UseInternalServer` is `true`; that server additionally listens to cleanup. The checked-in API setting is `false`, so an appropriately configured worker or other Hangfire server must run to process queued jobs. Running both hosts causes them to consume their shared queues concurrently.
 
@@ -624,12 +647,12 @@ Under `SmartInventory.Identity.Infrastructure`
    ↓
 3. LoggingBehavior records start time
    ↓
-4. QueryHandler checks ICacheService (Garnet) for cached data
+4. ValidationBehavior validates the query, if it has a validator (the paged queries do)
    ↓
-5. If cache miss:
-   - Query IApplicationDbContext directly (AsNoTracking for reads)
-   - Map entities → DTOs (Mapster)
-   - Store in cache
+5. QueryHandler returns the data. It depends on the query (see Caching Strategy):
+   - Lookup by id: check ICacheService (Garnet); on a miss, query the database and store the DTO
+   - Product and warehouse lists: always query the database, and store each item for the lookups by id
+   - Stock: always query the database, and store nothing
    ↓
 6. Return DTO → Controller maps to Contract response (with HATEOAS links if applicable)
 ```
@@ -676,13 +699,16 @@ Under `SmartInventory.Identity.Infrastructure`
 
 ### 4. Caching Strategy
 - **Microsoft Garnet** as Redis-compatible cache server (containerized)
-- **Cache-Aside Pattern** for read operations via `ICacheService`
+- **Cache-Aside Pattern** via `ICacheService` for the lookups of one product, warehouse or tenant
+- The product and warehouse lists are always read from the database. They store each item, so that a later lookup by id finds it in the cache
+- Tenant memberships are not cached: they are checked in the database on every authenticated request ([ADR 0004](../adr/0004-tenant-resolution.md))
+- Stock queries are not cached: stock changes with every movement, and an old quantity would lead to wrong answers
 - Configurable TTL (default 300 seconds)
 - JSON serialization for cached values
 
 ### 5. Authentication & Authorization 
 
-- Inventory uses JWT-based tenant-scoped authentication and authorization.
+- Inventory uses JWT-based tenant-scoped authentication and authorization. Every endpoint names a policy (`AdminOnly`, `Operator` or `Member`) that checks the role of the user in the tenant.
 - Provisioning uses Entra ID authentication and a separate platform authorization boundary.
 - Shared identity persistence includes users and tenant membership data.
 

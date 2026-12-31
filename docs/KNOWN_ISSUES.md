@@ -6,7 +6,7 @@ The only list of known gaps and technical debt in this repository. Other documen
 - Remove an item in the commit that fixes it. IDs are never reused.
 - Work that an ADR or a feature doc puts out of scope by design stays in that document.
 
-Next free ID: `KI-030`
+Next free ID: `KI-031`
 
 ## Provisioning
 
@@ -35,10 +35,10 @@ Source: [feature 0002](features/0002-invite-tenant-owner.md)
 
 No email is sent: the message is only logged, including the activation URL with the raw code. There is no plan to build a real sender for now. One is needed before a real tenant owner can be invited, and `FakeEmailSender` must not be used with real invitations because anyone who can read the logs can accept them.
 
-### KI-025 Concurrent tenant setup submissions return `500`
-Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup`, features 0005 and 0006
+### KI-025 Concurrent requests that create the same tenant or user return `500`
+Source: `src/Provisioning/SmartInventory.Provisioning.Application/Features/TenantSetup`, features 0005 and 0006; `src/Inventory/SmartInventory.Application/Features/Users`, [feature 0008](features/0008-inventory-readiness.md)
 
-Both setup handlers check that the slug is free before they save, and the one for new owners also checks the username and email. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which `GlobalExceptionHandler` does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each setup is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
+Both setup handlers check that the slug is free before they save, and the one for new owners also checks the username and email. `POST /users` of the Inventory API checks the username and email in the same way. Two simultaneous submissions can both pass the checks; the unique indexes then reject the second save with a `DbUpdateException`, which the `GlobalExceptionHandler` of each API does not map, so the caller gets `500` instead of `409`. The data stays consistent, because each request is saved in one transaction. The fix is to turn a unique index violation into the same `409` as the checks.
 
 ### KI-026 Behind a proxy, all clients share one rate limit
 Source: `AddRateLimiterConfig` in `src/Provisioning/SmartInventory.Provisioning.API/DependencyInjection.cs`, [feature 0006](features/0006-tenant-setup-existing-owner.md)
@@ -85,10 +85,10 @@ Source: `src/Inventory/SmartInventory.Application/Features/Auth/Commands/LoginCo
 
 An unknown username is answered without verifying a password hash, so the `401` arrives faster than for a wrong password, although the response is the same. The rate limit on the endpoint makes it slow to exploit. The fix is to verify the password against a fixed hash when the user does not exist.
 
-### KI-013 The tenant role policies are not applied to the Inventory endpoints
-Source: `src/Inventory/SmartInventory.API/DependencyInjection.cs`, feature 0005
+### KI-030 The admin knows the first password of the users they add, and the users cannot change it
+Source: `src/Inventory/SmartInventory.Application/Features/Users/Commands/RegisterTenantUser`, [feature 0008](features/0008-inventory-readiness.md)
 
-The `AdminOnly`, `Operator` and `Member` policies check the role in the current tenant (`tenantrole` claim, from `TenantMembership.Role`), but no endpoint uses them: the controllers only have `[Authorize]`. Any active member of a tenant, whatever their role, can create and delete its products and warehouses and reduce its stock. A later feature must decide which policy each endpoint needs and apply it.
+`POST /users` takes the password from the tenant admin, so the admin can sign in as that user, and no endpoint lets a user change their own password. The fix is an endpoint to change the password, and then an invitation by email where the user chooses it, which needs a real email sender (KI-006).
 
 ### KI-014 Concurrent stock reductions can lose an update
 Source: `src/Inventory/SmartInventory.Infrastructure/Data/Configurations/StockConfiguration.cs`
@@ -105,10 +105,10 @@ Source: `src/Inventory/SmartInventory.Application/Features/Stocks/Commands/Remov
 
 No `StockTransaction` is created: `Stock.LastTransactionId` gets a random Guid that refers to nothing. `Stock.RemoveStock` also sets `LastStockTakeDate`, which is meant for the last physical count.
 
-### KI-017 Product update, warehouse update and stock query have no endpoints
+### KI-017 Product update and warehouse update have no endpoints
 Source: `src/Inventory/SmartInventory.API/Controllers/V1`
 
-`Product.UpdateDetails` and `GetStockByProductIdQuery` exist but nothing calls them from the API. Warehouses have no update operation at any layer.
+`Product.UpdateDetails` and `Warehouse.Update` exist in the domain, but no command or endpoint uses them.
 
 ### KI-018 Any authenticated user can open the Inventory Hangfire dashboard
 Source: `src/Inventory/SmartInventory.API` (`HangfireAuthorizationFilter.cs`)
@@ -129,13 +129,10 @@ For a `500`, `ProblemDetails.Detail` is `exception.Message`, which can expose in
 
 ## CI and local setup
 
-### KI-020 The worker is not built in CI, and the path filters miss shared projects
+### KI-020 The worker is not built in CI
 Source: `.github/workflows`
 
-- No workflow builds `SmartInventory.Provisioning.Worker.slnx` or publishes the worker image.
-- The Provisioning API workflow does not run for changes to the shared projects it compiles: `SmartInventory.Domain`, `SmartInventory.Identity.*` and `src/Common`.
-- The Inventory API workflow does not run for changes to `src/Common`.
-- The Provisioning API workflow filters on `src/Provisioning/SmartProvisioning.API/Dockerfile`, which does not exist. It has no effect, because `src/Provisioning/**` covers the real file.
+No workflow builds `SmartInventory.Provisioning.Worker.slnx` or publishes the worker image, and a change in `src/Workers` starts no workflow.
 
 ### KI-021 `HangfireDb` is missing from the Aspire host
 Source: `src/Inventory/SmartInventory.AspireAppHost/AppHost.cs`
