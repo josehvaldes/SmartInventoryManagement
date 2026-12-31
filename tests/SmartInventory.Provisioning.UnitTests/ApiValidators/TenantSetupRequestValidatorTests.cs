@@ -100,6 +100,7 @@ namespace SmartInventory.Provisioning.UnitTests.ApiValidators
         [InlineData("ab", "Tenant Username must be at least 3 characters long.")]
         [InlineData("john owner", "Only letters, numbers, '.', '-', and '_' are allowed.")]
         [InlineData("john@owner", "Only letters, numbers, '.', '-', and '_' are allowed.")]
+        [InlineData("john.owner\n", "Only letters, numbers, '.', '-', and '_' are allowed.")]
         public void Should_Fail_When_TenantUsernameIsInvalid(string username, string expectedMessage)
         {
             var request = CreateValidRequest();

@@ -183,6 +183,14 @@ The error responses are declared too, so that the MCP server can tell why a call
 - `ErrorResponsesTests` checks the errors of every endpoint and the body of the `429`. The bodies of the `401` and the `403` come from the pipeline, so only an integration test can check them.
 - The OpenAPI JSON is generated again and committed with this change.
 
+### Fix outside the scope of this feature
+
+The username rule of the tenant setup form (feature 0005) ended its pattern with `$`, which in .NET also matches before a final newline, so an owner could register `john.doe\n`. `POST /users` uses `\z`, which matches only at the end of the text. The review of this feature found the difference, and both validators of the form (`TenantSetupRequestValidator` and `TenantSetupCommandValidator`) now use `\z` too, so the two services accept the same usernames.
+
+The slug of a tenant request had the same problem, and `CreateTenantRequestValidator` now uses `\z` as well. A tenant with the slug `acme\n` could not be used, because no subdomain or header can carry a newline.
+
+Both fixes go in their own commit.
+
 ### Alternatives considered
 
 - **Add the users from the Provisioning API.** Rejected: see section 3.
@@ -208,7 +216,7 @@ The error responses are declared too, so that the MCP server can tell why a call
 3. **Search and paging**: the product filters, the paging rules and the fixed order.
 4. **Stock queries**: the three endpoints; the old query is deleted; KI-017 and the architecture document.
 
-There is no database migration. Provisioning changes only in the `using` of the password rule, so its OpenAPI JSON and the generated client stay the same. The OpenAPI JSON of the Inventory API changes and is committed with slices 2, 3 and 4.
+There is no database migration. Provisioning changes only in the `using` of the password rule and in the username and slug patterns (see "Fix outside the scope of this feature"), so its OpenAPI JSON and the generated client stay the same. The OpenAPI JSON of the Inventory API changes and is committed with slices 2, 3 and 4.
 
 ## Acceptance criteria
 Each slice ends with everything building and its tests passing.
