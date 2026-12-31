@@ -2,6 +2,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using OpenTelemetry.Context.Propagation;
@@ -17,6 +18,7 @@ using SmartInventory.Application.Common.Tenants;
 using SmartInventory.Domain.Enums;
 using SmartInventory.Infrastructure.Settings;
 using SmartInventory.Observability;
+using System.Net.Mime;
 using System.Text;
 using System.Threading.RateLimiting;
 
@@ -192,7 +194,6 @@ namespace SmartInventory.API
                 options.OnRejected = async (context, cancellationToken) =>
                 {
                     context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                    context.HttpContext.Response.ContentType = "application/json";
 
                     var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfterValue)
                         ? (int)retryAfterValue.TotalSeconds
@@ -200,13 +201,13 @@ namespace SmartInventory.API
 
                     context.HttpContext.Response.Headers.RetryAfter = retryAfter.ToString();
 
-                    await context.HttpContext.Response.WriteAsJsonAsync(new
+                    await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
                     {
-                        type = "https://tools.ietf.org/html/rfc6585#section-4",
-                        title = "Too Many Requests",
-                        status = 429,
-                        retryAfterSeconds = retryAfter
-                    }, cancellationToken);
+                        Type = "https://tools.ietf.org/html/rfc6585#section-4",
+                        Title = "Too Many Requests",
+                        Status = StatusCodes.Status429TooManyRequests,
+                        Extensions = { ["retryAfterSeconds"] = retryAfter }
+                    }, options: null, contentType: MediaTypeNames.Application.ProblemJson, cancellationToken);
                 };
             });
 

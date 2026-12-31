@@ -36,6 +36,7 @@ namespace SmartInventory.API.Controllers.V1
         [HttpPost]
         [EnableRateLimiting("WriteOperations")]
         [Authorize(Policy = PolicyConstants.AdminPolicy)]
+        [ProducesResponseType(typeof(CreatedResourceResponse), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateWarehouse(CreateWarehouseRequest request)
         {
             logger.LogInformation("Received request to create warehouse with code: {Code}", request.Code);
@@ -46,12 +47,13 @@ namespace SmartInventory.API.Controllers.V1
             var id = await mediator.Send(command);
             var links = linkService.GetWarehouseLinks(id);
             logger.LogInformation("Warehouse created successfully with ID: {Id}", id);
-            return CreatedAtAction(nameof(GetWarehouse), new { id }, new { Id = id, Links = links });
+            return CreatedAtAction(nameof(GetWarehouse), new { id }, new CreatedResourceResponse(id, links));
         }
 
         [HttpDelete("{id:guid}")]
         [EnableRateLimiting("WriteOperations")]
         [Authorize(Policy = PolicyConstants.AdminPolicy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> DeleteWarehouse(Guid id) 
         {
             var command = new DeleteWarehouseCommand(id);
@@ -62,6 +64,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpGet]
         [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        [ProducesResponseType(typeof(PagedResponse<WarehouseResponse>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll([FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get all warehouses");
@@ -85,6 +88,7 @@ namespace SmartInventory.API.Controllers.V1
 
         [HttpGet("{id:guid}")]
         [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        [ProducesResponseType(typeof(WarehouseResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetWarehouse(Guid id)
         {
             logger.LogInformation("Received request to get warehouse with ID: {Id}", id);
@@ -99,6 +103,7 @@ namespace SmartInventory.API.Controllers.V1
         /// </summary>
         [HttpGet("{id:guid}/stock")]
         [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        [ProducesResponseType(typeof(PagedResponse<WarehouseStockResponse>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetWarehouseStock(Guid id, [FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get the stock of warehouse with ID: {Id}", id);

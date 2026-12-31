@@ -11,6 +11,7 @@ using SmartInventory.Application.Features.Stocks.DTO;
 using SmartInventory.Application.Features.Stocks.Queries.GetLowStock;
 using SmartInventory.Contracts.Requests;
 using SmartInventory.Contracts.Requests.Stocks;
+using SmartInventory.Contracts.Responses;
 using SmartInventory.Contracts.Responses.Stocks;
 
 namespace SmartInventory.API.Controllers.V1
@@ -29,6 +30,7 @@ namespace SmartInventory.API.Controllers.V1
         [HttpPost("reduction")]
         [EnableRateLimiting("WriteOperations")]
         [Authorize(Policy = PolicyConstants.OperatorPolicy)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> StockReduction(RemoveStockRequest request) 
         {
             (await removeStockRequestValidator.ValidateAsync(request)).ThrowIfInvalid();
@@ -46,6 +48,7 @@ namespace SmartInventory.API.Controllers.V1
         /// </summary>
         [HttpGet("low")]
         [Authorize(Policy = PolicyConstants.MemberPolicy)]
+        [ProducesResponseType(typeof(PagedResponse<LowStockResponse>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetLowStock([FromQuery] GetPagingRequest request)
         {
             logger.LogInformation("Received request to get the products with low stock.");

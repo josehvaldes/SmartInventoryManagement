@@ -22,6 +22,7 @@ namespace SmartInventory.UnitTests.Middleware
             await handler.TryHandleAsync(context, new UserConflictException(property), TestContext.Current.CancellationToken);
 
             context.Response.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+            context.Response.ContentType.Should().Be("application/problem+json");
             context.Response.Body.Position = 0;
             using var body = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
             body.RootElement.GetProperty("field").GetString().Should().Be(property);

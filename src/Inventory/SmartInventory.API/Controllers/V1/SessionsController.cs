@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SmartInventory.API.Conventions;
 using SmartInventory.API.Extensions;
 using SmartInventory.Application.Features.Auth.Commands;
 using SmartInventory.Contracts.Requests.Login;
+using SmartInventory.Contracts.Responses.Auth;
 
 namespace SmartInventory.API.Controllers.V1
 {
@@ -28,6 +30,8 @@ namespace SmartInventory.API.Controllers.V1
         [HttpPost("session")]
         [AllowAnonymous]
         [EnableRateLimiting("AuthEndpoints")]
+        [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+        [ProducesProblem(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Session(SessionRequest request)
         {
             var validationResult = await loginValidator.ValidateAsync(request);
@@ -49,11 +53,13 @@ namespace SmartInventory.API.Controllers.V1
         [HttpPost("refresh-token")]
         [AllowAnonymous]
         [EnableRateLimiting("AuthEndpoints")]
+        [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+        [ProducesProblem(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> RefreshToken()
         {
             var refreshToken = Request.Cookies[RefreshTokenCookieName];
             if (string.IsNullOrWhiteSpace(refreshToken))
-                return Unauthorized(new { Message = "No refresh token provided." });
+                return Problem(detail: "No refresh token provided.", statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized");
 
             var result = await mediator.Send(new RefreshTokenCommand(refreshToken));
 
@@ -73,6 +79,7 @@ namespace SmartInventory.API.Controllers.V1
         /// </summary>
         [HttpPost("revoke")]
         [AllowAnonymous]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> Revoke()
         {
             var refreshToken = Request.Cookies[RefreshTokenCookieName];

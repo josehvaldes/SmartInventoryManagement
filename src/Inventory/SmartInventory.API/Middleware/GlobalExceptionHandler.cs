@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Polly.CircuitBreaker;
@@ -97,7 +98,8 @@ namespace SmartInventory.API.Middleware
 
             httpContext.Response.StatusCode = statusCode;
             
-            await httpContext.Response.WriteAsJsonAsync(problemDetails, problemDetails.GetType(), cancellationToken);
+            await httpContext.Response.WriteAsJsonAsync(problemDetails, problemDetails.GetType(), options: null,
+                contentType: MediaTypeNames.Application.ProblemJson, cancellationToken);
 
             return true; // true = exception is handled, do not propagate further
         }

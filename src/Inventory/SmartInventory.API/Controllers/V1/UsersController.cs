@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SmartInventory.API.Conventions;
 using SmartInventory.API.Extensions;
 using SmartInventory.API.Utils;
 using SmartInventory.Application.Features.Users.Commands.RegisterTenantUser;
@@ -28,6 +29,8 @@ namespace SmartInventory.API.Controllers.V1
         [HttpPost]
         [EnableRateLimiting("WriteOperations")]
         [Authorize(Policy = PolicyConstants.AdminPolicy)]
+        [ProducesResponseType(typeof(TenantUserResponse), StatusCodes.Status201Created)]
+        [ProducesProblem(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> RegisterUser(RegisterTenantUserRequest request)
         {
             // The request holds a password: never log it.
