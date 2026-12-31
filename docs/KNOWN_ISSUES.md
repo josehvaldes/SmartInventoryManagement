@@ -129,13 +129,10 @@ For a `500`, `ProblemDetails.Detail` is `exception.Message`, which can expose in
 
 ## CI and local setup
 
-### KI-020 The worker is not built in CI, and the path filters miss shared projects
+### KI-020 The worker is not built in CI
 Source: `.github/workflows`
 
-- No workflow builds `SmartInventory.Provisioning.Worker.slnx` or publishes the worker image.
-- The Provisioning API workflow does not run for changes to the shared projects it compiles: `SmartInventory.Domain`, `SmartInventory.Identity.*` and `src/Common`.
-- The Inventory API workflow does not run for changes to `src/Common`.
-- The Provisioning API workflow filters on `src/Provisioning/SmartProvisioning.API/Dockerfile`, which does not exist. It has no effect, because `src/Provisioning/**` covers the real file.
+No workflow builds `SmartInventory.Provisioning.Worker.slnx` or publishes the worker image, and a change in `src/Workers` starts no workflow.
 
 ### KI-021 `HangfireDb` is missing from the Aspire host
 Source: `src/Inventory/SmartInventory.AspireAppHost/AppHost.cs`
