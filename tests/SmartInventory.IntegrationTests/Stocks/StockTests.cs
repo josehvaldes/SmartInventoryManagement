@@ -59,21 +59,21 @@ namespace SmartInventory.IntegrationTests.Stocks
         [Fact]
         public async Task Should_StockNotVisible_When_UserFromDifferentTenant()
         {
+            // Both products are low: they have less available than their reorder point.
             var tenant1 = await AddTenantAsync();
             var tenant2 = await AddTenantAsync();
 
-            var productTenant1 = await AddProductAsync("TENANT1-PRODUCT", tenantId: tenant1.Id);
+            var productTenant1 = await AddProductAsync("TENANT1-PRODUCT", reorderPoint: 20, tenantId: tenant1.Id);
             var warehouseTenant1 = await AddWarehouseAsync("TENANT1-WH", tenantId: tenant1.Id);
-            var stockTenant1 = await AddStockAsync(productTenant1, warehouseTenant1, onHand: 20, reserved: 5);
+            await AddStockAsync(productTenant1, warehouseTenant1, onHand: 20, reserved: 5);
 
-            var productTenant2 = await AddProductAsync("TENANT2-PRODUCT", tenantId: tenant2.Id);
+            var productTenant2 = await AddProductAsync("TENANT2-PRODUCT", reorderPoint: 20, tenantId: tenant2.Id);
             var warehouseTenant2 = await AddWarehouseAsync("TENANT2-WH", tenantId: tenant2.Id);
-            var stockTenant2 = await AddStockAsync(productTenant2, warehouseTenant2, onHand: 15, reserved: 3);
-            
+            await AddStockAsync(productTenant2, warehouseTenant2, onHand: 15, reserved: 3);
+
             var userTenant1 = await AddUserAsync(TenantRole.Manager, tenantId: tenant1.Id);
-            var userTenant2 = await AddUserAsync(TenantRole.Manager, tenantId: tenant2.Id);
 
-
+            // Stock of a product
             using var responseTenant1 = await SendAsync(HttpMethod.Get, $"/api/v1/products/{productTenant1.Id}/stock", userTenant1.Id, TenantRole.Manager, slug: tenant1.Slug, tenantId: tenant1.Id);
             responseTenant1.StatusCode.Should().Be(HttpStatusCode.OK);
             var productStockTenant1 = await responseTenant1.Content.ReadFromJsonAsync<ProductStockResponse>(cancellationToken: TestContext.Current.CancellationToken);
@@ -83,10 +83,54 @@ namespace SmartInventory.IntegrationTests.Stocks
             using var responseTenant2 = await SendAsync(HttpMethod.Get, $"/api/v1/products/{productTenant2.Id}/stock", userTenant1.Id, TenantRole.Manager, slug: tenant1.Slug, tenantId: tenant1.Id);
             responseTenant2.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
+            // Stock of a warehouse
+            using var warehouseResponseTenant1 = await SendAsync(HttpMethod.Get, $"/api/v1/warehouses/{warehouseTenant1.Id}/stock", userTenant1.Id, TenantRole.Manager, slug: tenant1.Slug, tenantId: tenant1.Id);
+            warehouseResponseTenant1.StatusCode.Should().Be(HttpStatusCode.OK);
+            var warehouseStockTenant1 = await warehouseResponseTenant1.Content.ReadFromJsonAsync<PagedResponse<WarehouseStockResponse>>(cancellationToken: TestContext.Current.CancellationToken);
+            warehouseStockTenant1.Should().NotBeNull();
+            warehouseStockTenant1.TotalCount.Should().Be(1);
+            warehouseStockTenant1.Items.Select(p => p.ProductId).Should().Equal(productTenant1.Id);
+
+            using var warehouseResponseTenant2 = await SendAsync(HttpMethod.Get, $"/api/v1/warehouses/{warehouseTenant2.Id}/stock", userTenant1.Id, TenantRole.Manager, slug: tenant1.Slug, tenantId: tenant1.Id);
+            warehouseResponseTenant2.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+            // Low stock list
+            using var lowStockResponse = await SendAsync(HttpMethod.Get, "/api/v1/stocks/low", userTenant1.Id, TenantRole.Manager, slug: tenant1.Slug, tenantId: tenant1.Id);
+            lowStockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            var lowStock = await lowStockResponse.Content.ReadFromJsonAsync<PagedResponse<LowStockResponse>>(cancellationToken: TestContext.Current.CancellationToken);
+            lowStock.Should().NotBeNull();
+            lowStock.TotalCount.Should().Be(1);
+            lowStock.Items.Select(p => p.ProductId).Should().Equal(productTenant1.Id);
         }
 
         [Fact]
-        public async Task Should_SeedProductsAndStocks_When_ApplicationStarts()
+        public async Task Should_ReturnWarehouseStockPageOrderedBySku_When_StockIsReadFromSqlServer()
+        {
+            var west = await AddWarehouseAsync("WH-WEST");
+            var east = await AddWarehouseAsync("WH-EAST");
+            var productC = await AddProductAsync("SKU-C");
+            var productA = await AddProductAsync("SKU-A");
+            var productB = await AddProductAsync("SKU-B");
+            await AddStockAsync(productC, west, onHand: 30, reserved: 4);
+            await AddStockAsync(productA, west, onHand: 10);
+            await AddStockAsync(productB, west, onHand: 20);
+            await AddStockAsync(productA, east, onHand: 99);                  // Another warehouse
+
+            var firstPage = await Client.GetFromJsonAsync<PagedResponse<WarehouseStockResponse>>(
+                $"/api/v1/warehouses/{west.Id}/stock?pageNumber=1&pageSize=2", TestContext.Current.CancellationToken);
+            var secondPage = await Client.GetFromJsonAsync<PagedResponse<WarehouseStockResponse>>(
+                $"/api/v1/warehouses/{west.Id}/stock?pageNumber=2&pageSize=2", TestContext.Current.CancellationToken);
+
+            firstPage!.TotalCount.Should().Be(3);
+            firstPage.Items.Select(p => p.SKU).Should().Equal("SKU-A", "SKU-B");
+            firstPage.Items.Select(p => p.QuantityOnHand).Should().Equal(10, 20);
+            secondPage!.TotalCount.Should().Be(3);
+            secondPage.Items.Select(p => p.SKU).Should().Equal("SKU-C");
+            secondPage.Items.Single().QuantityAvailable.Should().Be(26);
+        }
+
+        [Fact]
+        public async Task Should_ReturnLowProductsByShortage_When_StockIsReadFromSqlServer()
         {
             var west = await AddWarehouseAsync("WH-WEST");
             var east = await AddWarehouseAsync("WH-EAST");

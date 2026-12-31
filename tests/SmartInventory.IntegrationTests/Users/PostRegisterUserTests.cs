@@ -57,7 +57,7 @@ namespace SmartInventory.IntegrationTests.Users
         }
 
         [Fact]
-        public async Task Should_RegisterUser_When_ReturnsCreatedResponse()
+        public async Task Should_CreateUserWhoCanLogIn_When_TenantAdminRegistersMember()
         {
             var newUserRequest = CreateValidRegisterTenantUserRequest(TenantRole.Member);
             using var response = await RegisterAsync(newUserRequest);
